@@ -280,6 +280,7 @@ export function ContactsPage() {
     if (nextQuery.trim()) params.set("query", nextQuery.trim());
     const contactsRes = await api(`/api/v1/contacts?${params.toString()}`);
     if (requestId !== listRequest.current) return;
+    setListError(null);
     setContacts((contactsRes.data ?? []) as Contact[]);
     setMeta((contactsRes.meta ?? null) as ContactsMeta | null);
   }
@@ -727,8 +728,8 @@ export function ContactsPage() {
             id: contact.id, href: `/contacts/${contact.id}`,
             title: [contact.firstName, contact.lastName].filter(Boolean).join(" ") || contact.email || contact.phone || "Unnamed contact",
             email: contact.email || contact.phone || [contact.firstName, contact.lastName].filter(Boolean).join(" ") || "Unnamed contact",
-            phone: contact.phone ?? "—", name: [contact.firstName, contact.lastName].filter(Boolean).join(" ") || "—", lifecycle: contact.lifecycleStage ?? "—",
-            ...Object.fromEntries(listColumns.map((col) => [`custom-${col.internalName}`, String(contact.properties?.[col.internalName] ?? "—")])),
+            phone: contact.phone ?? "â€”", name: [contact.firstName, contact.lastName].filter(Boolean).join(" ") || "â€”", lifecycle: contact.lifecycleStage ?? "â€”",
+            ...Object.fromEntries(listColumns.map((col) => [`custom-${col.internalName}`, String(contact.properties?.[col.internalName] ?? "â€”")])),
           }))}
           emptyTitle={searchQuery ? "No matching contacts" : "No contacts yet"}
           emptyDescription={searchQuery ? `No contacts match "${searchQuery}". Try another search or clear the filter.` : "Create a contact or import a CSV file to get started."}

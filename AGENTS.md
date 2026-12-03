@@ -2,6 +2,10 @@
 
 ## Free AI Canvas UI (0.10.55.24)
 
+Revision 0.10.55.25: month navigation must retain a tabbable calendar day;
+successful Contacts/Companies reloads must clear list errors, including after
+record creation. Browser regressions cover these recovery paths.
+
 TWI-1122: use only the free Andromeda Legacy components under
 `apps/web/src/components/aicanvas/andromeda`. Never install Premium/Pro or Brain
 packages. `CanvasSurface` adapts shared tokens to the existing light Precision

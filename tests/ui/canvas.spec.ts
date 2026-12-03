@@ -98,3 +98,41 @@ test("report errors are distinguishable from a successful empty period and can b
   await page.getByRole("button", { name: "Retry", exact: true }).click();
   await expect(page.getByText("No contacts added in this period", { exact: true })).toBeVisible();
 });
+
+test("month navigation retains a keyboard-selectable calendar day", async ({ page }) => {
+  await fixtures(page);
+  await page.goto("/tests/canvas.html?screen=overview");
+  await page.locator(".adp-trigger").click();
+  const next = page.getByRole("button", { name: "Next month" });
+  await next.focus();
+  await next.press("Enter");
+  await next.press("Enter");
+  await expect(page.locator('.adp-day[tabindex="0"]')).toHaveCount(1);
+  await page.keyboard.press("Tab");
+  await expect(page.locator('.adp-day[tabindex="0"]')).toBeFocused();
+  await page.keyboard.press("Enter");
+  await page.keyboard.press("ArrowRight");
+  const request = page.waitForRequest((req) => req.url().includes("contact-growth?"));
+  await page.keyboard.press("Enter");
+  await request;
+});
+
+for (const entity of ["contacts", "companies"]) {
+  test(`${entity}: successful creation recovers a failed list request`, async ({ page }) => {
+    await fixtures(page);
+    let failing = true;
+    await page.route(`**/api/v1/${entity}?**`, async (route) => {
+      if (failing) await route.fulfill({ status: 503, json: { error: { message: "List temporarily unavailable" } } });
+      else await route.fallback();
+    });
+    await page.goto(`/tests/canvas.html?screen=${entity}`);
+    await expect(page.getByText("List temporarily unavailable", { exact: true })).toBeVisible();
+    failing = false;
+    await page.getByRole("button", { name: entity === "contacts" ? "New contact" : "New company", exact: true }).click();
+    const dialog = page.locator("dialog[open]");
+    if (entity === "contacts") await dialog.getByLabel("Email", { exact: true }).fill("alex@example.com");
+    else await dialog.getByLabel("Name", { exact: true }).fill("Example Company");
+    await dialog.locator('button[type="submit"]').click();
+    await expect(page.getByRole("button", { name: entity === "contacts" ? "Preview Alex Example" : "Preview Example Company" })).toBeVisible();
+  });
+}

@@ -1,5 +1,10 @@
 # Free AI Canvas integration — revision 0.10.55.24
 
+Review follow-up 0.10.55.25: month buttons update the calendar's focused day
+(clamped to the destination month), and successful list loads clear stale
+errors even outside the list effect. Regression coverage includes keyboard
+month changes and creation after a failed list request. Source files use UTF-8.
+
 Linear: TWI-1122. Targets Development through a bot-authored PR; Production is
 a separate promotion. Package version remains 0.10.55. Database classification:
 none. Rollback: revert this feature commit and rebuild API/web together.

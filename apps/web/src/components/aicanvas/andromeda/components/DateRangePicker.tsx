@@ -258,6 +258,14 @@ export const DateRangePicker = forwardRef<HTMLDivElement, DateRangePickerProps>(
     setFocusedDay(next);
   }
 
+  // Keep a tabbable day in the visible month without moving focus off the navigation button.
+  function navigateMonth(offset: number) {
+    const nextMonth = new Date(viewDate.getFullYear(), viewDate.getMonth() + offset, 1);
+    const lastDay = new Date(nextMonth.getFullYear(), nextMonth.getMonth() + 1, 0).getDate();
+    setViewDate(nextMonth);
+    setFocusedDay(new Date(nextMonth.getFullYear(), nextMonth.getMonth(), Math.min(focusedDay.getDate(), lastDay)));
+  }
+
   function handleGridKeyDown(e: ReactKeyboardEvent<HTMLButtonElement>) {
     const f = focusedDay;
     switch (e.key) {
@@ -374,7 +382,7 @@ export const DateRangePicker = forwardRef<HTMLDivElement, DateRangePickerProps>(
             <button
               type="button"
               className="adp-nav"
-              onClick={() => setViewDate((d) => new Date(d.getFullYear(), d.getMonth() - 1, 1))}
+              onClick={() => navigateMonth(-1)}
               aria-label="Previous month"
               style={{
                 width: `var(--andromeda-6, 24px)`,
@@ -408,7 +416,7 @@ export const DateRangePicker = forwardRef<HTMLDivElement, DateRangePickerProps>(
             <button
               type="button"
               className="adp-nav"
-              onClick={() => setViewDate((d) => new Date(d.getFullYear(), d.getMonth() + 1, 1))}
+              onClick={() => navigateMonth(1)}
               aria-label="Next month"
               style={{
                 width: `var(--andromeda-6, 24px)`,

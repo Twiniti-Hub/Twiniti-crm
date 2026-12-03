@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Revision 0.10.55.25 (TWI-1122): address PR #202 review findings: keep a keyboard-focusable date after month navigation and clear stale list errors after a successful reload or record creation. Add browser regressions for both paths and normalize Contacts/Companies source text to UTF-8. No database or package-version change.
+
 - Revision 0.10.55.24 (TWI-1122): integrate eight free AI Canvas Andromeda Legacy components: Overview statistic tiles and a date-filtered contact-growth chart, Contacts/Companies search and data tables with record preview drawers and empty states, and CSV import progress. Add a workspace-scoped UTC growth endpoint with a 366-day limit, keyboard/mobile checks, reduced-motion handling and application-only theme integration. Add code, agent and user documentation. No database migration or live configuration change; package version remains 0.10.55.
 
 - Revision 0.10.55.23 (TWI-1115, TWI-1114, TWI-974): the Web Visitors module uses the admin-entered provider script ID again (Loop no longer generates one; `wv_`/`wvi_` values are rejected) and the install check confirms the provider serves the script. Additive migration 0029 clears self-generated or webhook-token script IDs; apply before the API/web rollout. The router treats a sleeping regional cell's 429 as unavailable during workspace discovery. On loop.twiniti.ai, public pages (/, /pricing, /sign-up, /sign-in) stay indexable while every other app-shell path is noindex. User-facing labels say "Web Visitors module". Package version remains 0.10.55.

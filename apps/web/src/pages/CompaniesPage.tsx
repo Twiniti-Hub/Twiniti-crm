@@ -61,6 +61,7 @@ export function CompaniesPage() {
     if (nextQuery.trim()) params.set("query", nextQuery.trim());
     const res = await api(`/api/v1/companies?${params.toString()}`);
     if (requestId !== listRequest.current) return;
+    setListError(null);
     setCompanies((res.data ?? []) as Company[]);
     setMeta((res.meta ?? null) as CompaniesMeta | null);
   }
@@ -283,7 +284,7 @@ export function CompaniesPage() {
           </div>
           <CrmRecordTable key={`${page}-${pageSize}-${searchQuery}`} loading={listLoading} error={listError}
             columns={[{ key: "name", label: "Name" }, { key: "domain", label: "Domain" }, { key: "industry", label: "Industry" }, { key: "lifecycle", label: "Lifecycle" }]}
-            rows={companies.map((company) => ({ id: company.id, href: `/companies/${company.id}`, title: company.name, name: company.name, domain: company.domain ?? "—", industry: company.industry ?? "—", lifecycle: company.lifecycleStage ?? "—" }))}
+            rows={companies.map((company) => ({ id: company.id, href: `/companies/${company.id}`, title: company.name, name: company.name, domain: company.domain ?? "â€”", industry: company.industry ?? "â€”", lifecycle: company.lifecycleStage ?? "â€”" }))}
             emptyTitle={searchQuery ? "No matching companies" : "No companies yet"}
             emptyDescription={searchQuery ? `No companies match "${searchQuery}". Try another search or clear the filter.` : "Create a company or import a CSV file to get started."}
           />

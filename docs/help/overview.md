@@ -1,5 +1,9 @@
 # Overview and record previews — revision 0.10.55.24
 
+Revision 0.10.55.25: after using the previous/next month buttons, Tab reaches a
+day in the displayed calendar. If a list request fails, a successful record
+creation refreshes and restores the list without requiring a view change.
+
 Overview shows all-time totals for contacts, active segments and campaigns.
 The Contact growth chart below shows currently active contacts by the date
 they were created in Loop. Archived and merged contacts are excluded.
