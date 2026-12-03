@@ -1,5 +1,17 @@
 # End-to-end testing
 
+## Free component regression suite (0.10.55.24)
+
+Run `pnpm test:canvas` after installing Chromium. The dedicated
+`tests/ui/playwright.config.ts` starts Vite on port 5188 and loads real CRM page
+components with fixture API responses from `apps/web/tests/canvas.html`.
+It covers Overview numbers/date/chart/error states, Contacts/Companies search,
+preview focus restoration and direct navigation, and import progress. Desktop
+1280px and mobile 320px run with reduced motion; mobile also uses a dark OS
+preference to verify the app's required light theme. `CI / canvas-ui` runs these
+checks and retains failure artifacts. This local test entry is excluded from
+the production build and is separate from authenticated Development smoke.
+
 Twiniti CRM uses Playwright for browser-level regression coverage. The suite exercises the deployed web application through the same routes and controls a user sees. It does not store credentials in the repository.
 
 ## Local execution

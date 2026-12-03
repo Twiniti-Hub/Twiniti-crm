@@ -1,5 +1,8 @@
 # Contacts and Kanban boards
 
+Revision 0.10.55.24 adds list search, responsive tables and **Preview** drawers.
+See [Overview and record previews](overview.md) for keyboard controls.
+
 ## Find a contact
 
 Open **Contacts**. Kanban is the default view and groups contacts by lifecycle stage. Use the board search to filter cards. Switch to **List** (`?view=list`) for the tabular browser, or open a card to see the contact detail page with custom fields, notes and activity, and grouped change history.

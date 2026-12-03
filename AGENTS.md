@@ -1,5 +1,17 @@
 # Agent instructions (Twiniti CRM)
 
+## Free AI Canvas UI (0.10.55.24)
+
+TWI-1122: use only the free Andromeda Legacy components under
+`apps/web/src/components/aicanvas/andromeda`. Never install Premium/Pro or Brain
+packages. `CanvasSurface` adapts shared tokens to the existing light Precision
+Stark app theme; preserve public landing styles and omit Tailwind preflight.
+Keep the UTC contact-growth report workspace-scoped, bounded to 366 inclusive
+days and zero-filled. Counts exclude archived/merged contacts; do not invent
+historical totals. Preserve server list filtering/pagination, direct record
+links, drawer keyboard/focus behavior and real import row counters. See
+`docs/architecture/AI_CANVAS.md`; run `pnpm test:canvas` for browser coverage.
+
 ## Signup promotion gate (0.10.55.22)
 
 TWI-1111 follow-up: the public Development signup E2E stops at the mandatory

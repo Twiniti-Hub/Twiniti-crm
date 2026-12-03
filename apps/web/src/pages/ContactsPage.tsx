@@ -3,6 +3,9 @@ import { Link, useSearchParams } from "react-router";
 import { BoardSearchBar, KanbanBoard } from "../components/KanbanBoard";
 import { BoardViewToolbar } from "../components/BoardViewToolbar";
 import { api } from "../lib/api";
+import { CanvasSurface } from "../components/CanvasSurface";
+import { SearchField } from "../components/aicanvas/andromeda/components/SearchField";
+import { CrmRecordTable } from "../components/CrmRecordTable";
 import type { Me } from "../lib/me";
 
 type PropertyDefinition = {
@@ -195,7 +198,8 @@ export function ContactsPage() {
   const [boardRefreshKey, setBoardRefreshKey] = useState(0);
   const [boardViewId, setBoardViewId] = useState<string | null>(null);
   const [canManageShared, setCanManageShared] = useState(false);
-  const [listLoading, setListLoading] = useState(false);
+  const [listLoading, setListLoading] = useState(isListView);
+  const [listError, setListError] = useState<string | null>(null);
   const [showPropertyManager, setShowPropertyManager] = useState(
     () => typeof window !== "undefined" && window.location.hash === "#contact-property-manager"
   );
@@ -265,13 +269,17 @@ export function ContactsPage() {
     });
   }
 
+  const listRequest = useRef(0);
+
   async function loadContacts(nextPage = page, nextPageSize = pageSize, nextQuery = searchQuery) {
+    const requestId = ++listRequest.current;
     const params = new URLSearchParams({
       limit: String(nextPageSize),
       page: String(nextPage)
     });
     if (nextQuery.trim()) params.set("query", nextQuery.trim());
     const contactsRes = await api(`/api/v1/contacts?${params.toString()}`);
+    if (requestId !== listRequest.current) return;
     setContacts((contactsRes.data ?? []) as Contact[]);
     setMeta((contactsRes.meta ?? null) as ContactsMeta | null);
   }
@@ -292,15 +300,22 @@ export function ContactsPage() {
     if (!isListView) return;
     let cancelled = false;
     setListLoading(true);
+    setError(null);
+    setListError(null);
     loadContacts()
       .catch((err) => {
-        if (!cancelled) setError(err instanceof Error ? err.message : "Failed to load contacts");
+        if (!cancelled) {
+          const message = err instanceof Error ? err.message : "Failed to load contacts";
+          setError(message);
+          setListError(message);
+        }
       })
       .finally(() => {
         if (!cancelled) setListLoading(false);
       });
     return () => {
       cancelled = true;
+      listRequest.current += 1;
     };
   }, [page, pageSize, searchQuery, isListView]);
 
@@ -646,10 +661,7 @@ export function ContactsPage() {
         <div className="topbar topbar-wrap">
           <label className="filter-field">
             Filter by contact or company
-            <input
-              value={searchInput}
-              onChange={(e) => setSearchInput(e.target.value)}
-              onKeyDown={(e) => {
+            <div onKeyDown={(e) => {
                 if (e.key === "Enter") {
                   e.preventDefault();
                   setPage(1);
@@ -657,9 +669,9 @@ export function ContactsPage() {
                   setSearchQuery(nextQuery);
                   syncQueryParam(nextQuery);
                 }
-              }}
-              placeholder="Search by name, email, phone, or company"
-            />
+              }}>
+              <CanvasSurface><SearchField value={searchInput} onValueChange={setSearchInput} shortcut={null} ariaLabel="Search by name, email, phone, or company" placeholder="Search by name, email, phone, or company" /></CanvasSurface>
+            </div>
           </label>
           <div className="toolbar-actions">
             <div className="muted">
@@ -709,47 +721,18 @@ export function ContactsPage() {
             </button>
           </div>
         </div>
-        <table>
-          <thead>
-            <tr>
-              <th>Email</th>
-              <th>Phone</th>
-              <th>Name</th>
-              <th>Lifecycle</th>
-              {listColumns.map((col) => (
-                <th key={col.id} title={col.label}>
-                  <span className="table-heading-text">{col.label}</span>
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {contacts.map((contact) => (
-              <tr key={contact.id}>
-                <td>
-                  <Link to={`/contacts/${contact.id}`}>{contact.email ?? contact.phone ?? ([contact.firstName, contact.lastName].filter(Boolean).join(" ") || "Unnamed contact")}</Link>
-                </td>
-                <td>{contact.phone ?? "â€”"}</td>
-                <td>{[contact.firstName, contact.lastName].filter(Boolean).join(" ") || "â€”"}</td>
-                <td>{contact.lifecycleStage ?? "â€”"}</td>
-                {listColumns.map((col) => (
-                  <td key={col.id} title={String(contact.properties?.[col.internalName] ?? "â€”")}>
-                    <span className="table-cell-text">{String(contact.properties?.[col.internalName] ?? "â€”")}</span>
-                  </td>
-                ))}
-              </tr>
-            ))}
-            {!contacts.length ? (
-              <tr>
-                <td colSpan={4 + listColumns.length}>
-                  {searchQuery
-                    ? `No contacts match "${searchQuery}". Try a different filter.`
-                    : "No contacts yet. Import a CSV file to get started."}
-                </td>
-              </tr>
-            ) : null}
-          </tbody>
-        </table>
+        <CrmRecordTable key={`${page}-${pageSize}-${searchQuery}`} loading={listLoading} error={listError}
+          columns={[{ key: "email", label: "Email / contact" }, { key: "phone", label: "Phone" }, { key: "name", label: "Name" }, { key: "lifecycle", label: "Lifecycle" }, ...listColumns.map((col) => ({ key: `custom-${col.internalName}`, label: col.label }))]}
+          rows={contacts.map((contact) => ({
+            id: contact.id, href: `/contacts/${contact.id}`,
+            title: [contact.firstName, contact.lastName].filter(Boolean).join(" ") || contact.email || contact.phone || "Unnamed contact",
+            email: contact.email || contact.phone || [contact.firstName, contact.lastName].filter(Boolean).join(" ") || "Unnamed contact",
+            phone: contact.phone ?? "—", name: [contact.firstName, contact.lastName].filter(Boolean).join(" ") || "—", lifecycle: contact.lifecycleStage ?? "—",
+            ...Object.fromEntries(listColumns.map((col) => [`custom-${col.internalName}`, String(contact.properties?.[col.internalName] ?? "—")])),
+          }))}
+          emptyTitle={searchQuery ? "No matching contacts" : "No contacts yet"}
+          emptyDescription={searchQuery ? `No contacts match "${searchQuery}". Try another search or clear the filter.` : "Create a contact or import a CSV file to get started."}
+        />
         <div className="topbar">
           <button className="secondary" type="button" disabled={page <= 1} onClick={() => setPage((current) => Math.max(1, current - 1))}>
             Previous
