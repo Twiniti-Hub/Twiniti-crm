@@ -8,6 +8,7 @@ import { authConfigured, hexclaveApp } from "./hexclave/client";
 import "./styles.css";
 import "./analytics-consent.css";
 import "./application-theme.css";
+import "./canvas.css";
 import {
   getAnalyticsConsent,
   initializeGoogleAnalytics,

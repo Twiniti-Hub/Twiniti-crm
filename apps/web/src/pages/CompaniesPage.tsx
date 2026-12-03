@@ -3,6 +3,9 @@ import { Link, useSearchParams } from "react-router";
 import { BoardSearchBar, KanbanBoard } from "../components/KanbanBoard";
 import { BoardViewToolbar } from "../components/BoardViewToolbar";
 import { api } from "../lib/api";
+import { CanvasSurface } from "../components/CanvasSurface";
+import { SearchField } from "../components/aicanvas/andromeda/components/SearchField";
+import { CrmRecordTable } from "../components/CrmRecordTable";
 import type { Me } from "../lib/me";
 
 type Company = {
@@ -43,16 +46,22 @@ export function CompaniesPage() {
   const [boardRefreshKey, setBoardRefreshKey] = useState(0);
   const [boardViewId, setBoardViewId] = useState<string | null>(null);
   const [canManageShared, setCanManageShared] = useState(false);
-  const [listLoading, setListLoading] = useState(false);
+  const [listLoading, setListLoading] = useState(isListView);
+  const [listError, setListError] = useState<string | null>(null);
+
+  const listRequest = useRef(0);
 
   async function load(nextPage = page, nextPageSize = pageSize, nextQuery = searchQuery) {
     if (!isListView) return;
+    const requestId = ++listRequest.current;
     const params = new URLSearchParams({
       limit: String(nextPageSize),
       page: String(nextPage)
     });
     if (nextQuery.trim()) params.set("query", nextQuery.trim());
     const res = await api(`/api/v1/companies?${params.toString()}`);
+    if (requestId !== listRequest.current) return;
+    setListError(null);
     setCompanies((res.data ?? []) as Company[]);
     setMeta((res.meta ?? null) as CompaniesMeta | null);
   }
@@ -61,15 +70,22 @@ export function CompaniesPage() {
     if (!isListView) return;
     let cancelled = false;
     setListLoading(true);
+    setError(null);
+    setListError(null);
     load()
       .catch((err) => {
-        if (!cancelled) setError(err instanceof Error ? err.message : "Failed to load companies");
+        if (!cancelled) {
+          const message = err instanceof Error ? err.message : "Failed to load companies";
+          setError(message);
+          setListError(message);
+        }
       })
       .finally(() => {
         if (!cancelled) setListLoading(false);
       });
     return () => {
       cancelled = true;
+      listRequest.current += 1;
     };
   }, [page, pageSize, searchQuery, isListView]);
 
@@ -210,21 +226,18 @@ export function CompaniesPage() {
       ) : (
         <div className="table-wrap">
           {listLoading ? <div className="banner info">Loading companies…</div> : null}
-          <div className="topbar">
-            <label style={{ flex: 1 }}>
+          <div className="topbar topbar-wrap">
+            <label style={{ flex: 1, minWidth: 0 }}>
               Filter by company name
-              <input
-                value={searchInput}
-                onChange={(e) => setSearchInput(e.target.value)}
-                onKeyDown={(e) => {
+            <div onKeyDown={(e) => {
                   if (e.key === "Enter") {
                     e.preventDefault();
                     setPage(1);
                     setSearchQuery(searchInput.trim());
                   }
-                }}
-                placeholder="Search by company name or domain"
-              />
+                }}>
+              <CanvasSurface><SearchField value={searchInput} onValueChange={setSearchInput} shortcut={null} ariaLabel="Search by company name or domain" placeholder="Search by company name or domain" /></CanvasSurface>
+            </div>
             </label>
             <div className="muted">
               Showing {companies.length ? `${(page - 1) * pageSize + 1}-${(page - 1) * pageSize + companies.length}` : "0"} of {meta?.total ?? companies.length} companies
@@ -269,33 +282,12 @@ export function CompaniesPage() {
               Clear
             </button>
           </div>
-          <table>
-            <thead>
-              <tr>
-                <th>Name</th>
-                <th>Domain</th>
-                <th>Industry</th>
-                <th>Lifecycle</th>
-              </tr>
-            </thead>
-            <tbody>
-              {companies.map((company) => (
-                <tr key={company.id}>
-                  <td>
-                    <Link to={`/companies/${company.id}`}>{company.name}</Link>
-                  </td>
-                  <td>{company.domain ?? "—"}</td>
-                  <td>{company.industry ?? "—"}</td>
-                  <td>{company.lifecycleStage ?? "—"}</td>
-                </tr>
-              ))}
-              {!companies.length ? (
-                <tr>
-                  <td colSpan={4}>No companies yet.</td>
-                </tr>
-              ) : null}
-            </tbody>
-          </table>
+          <CrmRecordTable key={`${page}-${pageSize}-${searchQuery}`} loading={listLoading} error={listError}
+            columns={[{ key: "name", label: "Name" }, { key: "domain", label: "Domain" }, { key: "industry", label: "Industry" }, { key: "lifecycle", label: "Lifecycle" }]}
+            rows={companies.map((company) => ({ id: company.id, href: `/companies/${company.id}`, title: company.name, name: company.name, domain: company.domain ?? "—", industry: company.industry ?? "—", lifecycle: company.lifecycleStage ?? "—" }))}
+            emptyTitle={searchQuery ? "No matching companies" : "No companies yet"}
+            emptyDescription={searchQuery ? `No companies match "${searchQuery}". Try another search or clear the filter.` : "Create a company or import a CSV file to get started."}
+          />
           <div className="topbar">
             <button className="secondary" type="button" disabled={page <= 1} onClick={() => setPage((current) => Math.max(1, current - 1))}>
               Previous

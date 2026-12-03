@@ -1,6 +1,8 @@
-import { useEffect, useState } from "react";
-import { formatCount } from "@twiniti/ui";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { api } from "../lib/api";
+import { CanvasSurface } from "../components/CanvasSurface";
+import { StatTile } from "../components/aicanvas/andromeda/components/StatTile";
+const ContactGrowthReport = lazy(() => import("../components/ContactGrowthReport").then((module) => ({ default: module.ContactGrowthReport })));
 
 type Overview = {
   contacts: number;
@@ -54,23 +56,14 @@ export function OverviewPage() {
         </div>
       </header>
       {error ? <div className="banner error">{error}</div> : null}
-      <section className="metrics">
-        <article>
-          <span className="metric-label">Total contacts</span>
-          <strong>{overview ? formatCount(overview.contacts) : "—"}</strong>
-          <small>{me ? `${me.displayName ?? me.email ?? me.type}` : "Loading actor…"}</small>
-        </article>
-        <article>
-          <span className="metric-label">Active segments</span>
-          <strong>{overview ? formatCount(overview.segments) : "—"}</strong>
-          <small>{overview?.definition ?? "Segment counts"}</small>
-        </article>
-        <article>
-          <span className="metric-label">Campaigns</span>
-          <strong>{overview ? formatCount(overview.campaigns) : "—"}</strong>
-          <small>{overview?.attributionModel ?? "last_touch"}</small>
-        </article>
-      </section>
+      <CanvasSurface>
+        <section className="canvas-metrics" aria-label="Workspace totals">
+          <StatTile label="Total contacts" value={overview?.contacts ?? "—"} deltaLabel={me ? `${me.displayName ?? me.email ?? me.type}` : "Loading actor…"} />
+          <StatTile label="Active segments" value={overview?.segments ?? "—"} deltaLabel={overview?.definition ?? "Segment counts"} />
+          <StatTile label="Campaigns" value={overview?.campaigns ?? "—"} deltaLabel={overview?.attributionModel ?? "last_touch"} />
+        </section>
+        <Suspense fallback={<p role="status">Loading contact growth…</p>}><ContactGrowthReport /></Suspense>
+      </CanvasSurface>
       {overview?.freshness ? (
         <p className="muted">Freshness: {new Date(overview.freshness).toLocaleString()}</p>
       ) : null}

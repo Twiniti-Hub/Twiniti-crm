@@ -82,6 +82,7 @@ import { personalizeForContact } from "@twiniti/email";
 import { z } from "zod";
 import { audit, requireActor, requireOrgId, requireUserRole, sendError } from "../auth-hook.js";
 import { enqueueLicenseAgentProvisioning, enqueueLicenseAgentRevocation } from "../license-jobs.js";
+import { registerContactGrowthRoutes } from "./contact-growth.js";
 
 const createTemplateSchema = z.object({
   name: z.string().trim().min(1).max(160),
@@ -217,6 +218,7 @@ const publicFormSubmitSchema = z.object({
 });
 
 export async function registerMarketingRoutes(app: FastifyInstance, db: Db, env: AppEnv) {
+  await registerContactGrowthRoutes(app, db);
   app.get("/api/v1/properties", async (request, reply) => {
     try {
       const actor = requireActor(request);
