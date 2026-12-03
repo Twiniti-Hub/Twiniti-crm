@@ -1,5 +1,17 @@
 # Agent instructions (Twiniti CRM)
 
+## Interface languages (0.10.55.26)
+
+TWI-1124: the application shell offers English (default), French, Spanish and
+Portuguese. Use explicit `translateLabel` calls and subscribe with `useLanguage`
+in components that render them; never remount routes/forms to change language.
+Only translate system labels. Preserve customer content, custom field names,
+record values, CSV header examples, enum/API values and public/authentication
+pages. Store the preference in `twiniti.interface-language`; unsupported values
+fall back to English and blocked storage must allow session-only switching.
+See `docs/architecture/INTERFACE_LANGUAGES.md`; `pnpm test:canvas` includes locale
+and data-preservation coverage. No translation service or paid component.
+
 ## Free AI Canvas UI (0.10.55.24)
 
 Revision 0.10.55.25: month navigation must retain a tabbable calendar day;

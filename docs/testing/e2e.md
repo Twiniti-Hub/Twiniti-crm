@@ -80,3 +80,10 @@ generated signup journey still covers workspace creation, Stripe test-mode
 billing, authenticated CRM access, and contact creation, but its result is
 tracked separately from the authenticated CRM promotion gate because hosted
 Checkout availability depends on external Stripe state.
+## Interface language coverage (0.10.55.26)
+
+`pnpm test:canvas` also runs `tests/ui/language.spec.ts` against the real CRM shell
+with mocked API responses. It covers English default/reset, French, Spanish,
+Portuguese, persistence, invalid preferences, cross-tab updates, blocked browser
+storage, mobile calendar labels, draft preservation and unchanged customer data
+and submitted enum values. The test server disables real Hexclave configuration.

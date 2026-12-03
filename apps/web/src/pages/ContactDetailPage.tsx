@@ -1,3 +1,4 @@
+import { translateLabel as t, useLanguage } from "../lib/i18n";
 import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useParams } from "react-router";
 import { api } from "../lib/api";
@@ -81,16 +82,16 @@ function renderPropertyInput(
   if (field.dataType === "boolean") {
     return (
       <select value={value} onChange={(e) => onChange(e.target.value)}>
-        <option value="">Not set</option>
-        <option value="true">True</option>
-        <option value="false">False</option>
+        <option value="">{t("Not set")}</option>
+        <option value="true">{t("True")}</option>
+        <option value="false">{t("False")}</option>
       </select>
     );
   }
   if ((field.dataType === "enum" || field.dataType === "multi_enum") && hasOptions) {
     return (
       <select value={value} onChange={(e) => onChange(e.target.value)}>
-        <option value="">Not set</option>
+        <option value="">{t("Not set")}</option>
         {field.options.map((option, index) => {
           const choice = typeof option === "string"
             ? { label: option, value: option }
@@ -235,6 +236,7 @@ function timelineOccurredAt(event: TimelineEvent): string {
 }
 
 export function ContactDetailPage() {
+  useLanguage();
   const { id } = useParams<{ id: string }>();
   const [contact, setContact] = useState<Contact | null>(null);
   const [definitions, setDefinitions] = useState<PropertyDefinition[]>([]);
@@ -406,7 +408,7 @@ export function ContactDetailPage() {
   }, [openEmailEvent]);
 
   if (!contact && !error) {
-    return <div className="banner info">Loading contact…</div>;
+    return <div className="banner info">{t("Loading contact…")}</div>;
   }
 
   return (
@@ -414,70 +416,55 @@ export function ContactDetailPage() {
       <header className="topbar topbar-wrap">
         <div>
           <p className="eyebrow">CRM</p>
-          <h1>{contact?.email ?? "Contact"}</h1>
+          <h1>{contact?.email ?? t("Contact")}</h1>
           <p className="muted page-intro">
             Core identity stays at the top. Custom fields are grouped below with room for long labels
             and internal names.
           </p>
         </div>
-        <Link className="quiet" to="/contacts">
-          Back to contacts
-        </Link>
+        <Link className="quiet" to="/contacts">{t("Back to contacts")}</Link>
       </header>
       {error ? <div className="banner error">{error}</div> : null}
       {contact ? (
         <>
           <section className="panel" style={{ marginBottom: 16 }}>
             <p className="eyebrow">Web Visitors</p>
-            <h3>Website visits: {contact.webVisitors?.visitCount ?? 0}</h3>
-            <p className="muted">
-              First visit: {contact.webVisitors?.firstVisitedAt ? new Date(contact.webVisitors.firstVisitedAt).toLocaleString() : "—"}
-              {" · "}Last visit: {contact.webVisitors?.lastVisitedAt ? new Date(contact.webVisitors.lastVisitedAt).toLocaleString() : "—"}
+            <h3>{t("Website visits:")}{" "}{contact.webVisitors?.visitCount ?? 0}</h3>
+            <p className="muted">{t("First visit:")}{" "}{contact.webVisitors?.firstVisitedAt ? new Date(contact.webVisitors.firstVisitedAt).toLocaleString() : "—"}
+              {" · "}{t("Last visit:")}{" "}{contact.webVisitors?.lastVisitedAt ? new Date(contact.webVisitors.lastVisitedAt).toLocaleString() : "—"}
             </p>
           </section>
           <form className="stack-form" onSubmit={onSave}>
             <div className="panel-heading">
               <div>
-                <p className="eyebrow">Profile</p>
-                <h3>Edit contact</h3>
+                <p className="eyebrow">{t("Profile")}</p>
+                <h3>{t("Edit contact")}</h3>
               </div>
               <span className="muted">Update identity fields separately from grouped custom properties.</span>
             </div>
             <div className="form-row">
-              <label>
-                Email
-                <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Optional" />
+              <label>{t("Email")}<input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder={t("Optional")} />
               </label>
-              <label>
-                Phone
-                <input value={phone} onChange={(e) => setPhone(e.target.value)} />
+              <label>{t("Phone")}<input value={phone} onChange={(e) => setPhone(e.target.value)} />
               </label>
-              <label>
-                First name
-                <input value={firstName} onChange={(e) => setFirstName(e.target.value)} />
+              <label>{t("First name")}<input value={firstName} onChange={(e) => setFirstName(e.target.value)} />
               </label>
-              <label>
-                Last name
-                <input value={lastName} onChange={(e) => setLastName(e.target.value)} />
+              <label>{t("Last name")}<input value={lastName} onChange={(e) => setLastName(e.target.value)} />
               </label>
-              <label>
-                Lifecycle stage
-                <input value={lifecycleStage} onChange={(e) => setLifecycleStage(e.target.value)} />
+              <label>{t("Lifecycle stage")}<input value={lifecycleStage} onChange={(e) => setLifecycleStage(e.target.value)} />
               </label>
             </div>
 
             <section className="property-section">
               <div className="panel-heading">
                 <div>
-                  <p className="eyebrow">Custom properties</p>
-                  <h3>Grouped field editor</h3>
+                  <p className="eyebrow">{t("Custom properties")}</p>
+                  <h3>{t("Grouped field editor")}</h3>
                 </div>
-                <label className="compact-field">
-                  Find a field
-                  <input
+                <label className="compact-field">{t("Find a field")}<input
                     value={fieldSearch}
                     onChange={(e) => setFieldSearch(e.target.value)}
-                    placeholder="Search label, internal name, or group"
+                    placeholder={t("Search label, internal name, or group")}
                   />
                 </label>
               </div>
@@ -510,33 +497,31 @@ export function ContactDetailPage() {
             </section>
 
             <button className="primary" type="submit" disabled={busy}>
-              {busy ? "Saving…" : "Save contact"}
+              {busy ? t("Saving…") : t("Save contact")}
             </button>
           </form>
 
           <section className="panel" style={{ marginTop: 15 }}>
             <div className="panel-heading">
               <div>
-                <p className="eyebrow">Activity</p>
-                <h3>Notes and customer activity</h3>
+                <p className="eyebrow">{t("Activity")}</p>
+                <h3>{t("Notes and customer activity")}</h3>
               </div>
               <span className="muted">Capture a note without sending email.</span>
             </div>
             <form className="note-composer" onSubmit={onAddNote}>
-              <label>
-                Add note
-                <textarea
+              <label>{t("Add note")}<textarea
                   rows={3}
                   value={noteBody}
                   onChange={(e) => setNoteBody(e.target.value)}
-                  placeholder="Call outcome, next step, context…"
+                  placeholder={t("Call outcome, next step, context…")}
                   maxLength={8000}
                 />
               </label>
               <div className="note-composer-actions">
                 <span className="muted">{noteBody.trim().length}/8000</span>
                 <button className="primary" type="submit" disabled={noteBusy || !noteBody.trim()}>
-                  {noteBusy ? "Saving…" : "Add note"}
+                  {noteBusy ? t("Saving…") : t("Add note")}
                 </button>
               </div>
             </form>
@@ -574,11 +559,9 @@ export function ContactDetailPage() {
                       {isImported ? (
                         <>
                           <strong className="activity-email-subject">
-                            {subject || "Marketing email"}
+                            {subject || t("Marketing email")}
                           </strong>
-                          <p className="muted activity-email-meta">
-                            HubSpot import summary
-                            {deliveredCount !== null ? ` · ${deliveredCount} delivered` : ""}
+                          <p className="muted activity-email-meta">{t("HubSpot import summary")}{deliveredCount !== null ? ` · ${deliveredCount} delivered` : ""}
                             . Individual message bodies are not stored for imports.
                           </p>
                         </>
@@ -587,18 +570,16 @@ export function ContactDetailPage() {
                           <strong className="activity-email-subject">
                             {subject || "(No subject)"}
                           </strong>
-                          {fromEmail ? <p className="muted activity-email-meta">From {fromEmail}</p> : null}
+                          {fromEmail ? <p className="muted activity-email-meta">{t("From")}{" "}{fromEmail}</p> : null}
                           {toEmails.length > 0 ? (
-                            <p className="muted activity-email-meta">To {toEmails.join(", ")}</p>
+                            <p className="muted activity-email-meta">{t("To")}{" "}{toEmails.join(", ")}</p>
                           ) : null}
                           {canOpen ? (
                             <button
                               type="button"
                               className="quiet activity-email-toggle"
                               onClick={() => setOpenEmailId(event.id)}
-                            >
-                              Open email
-                            </button>
+                            >{t("Open email")}</button>
                           ) : (
                             <p className="muted">No message body was captured for this email.</p>
                           )}
@@ -618,8 +599,8 @@ export function ContactDetailPage() {
           <section className="panel" style={{ marginTop: 15 }}>
             <div className="panel-heading">
               <div>
-                <p className="eyebrow">Audit trail</p>
-                <h3>Contact changes</h3>
+                <p className="eyebrow">{t("Audit trail")}</p>
+                <h3>{t("Contact changes")}</h3>
               </div>
               <span className="muted">
                 {changeSets.length === 0
@@ -643,7 +624,7 @@ export function ContactDetailPage() {
                         <span className="history-card-summary">
                           <strong>{new Date(set.createdAt).toLocaleString()}</strong>
                           <span className="muted">
-                            {count} field{count === 1 ? "" : "s"} updated · {set.source}
+                            {count}{" "}{t("field")}{count === 1 ? "" : "s"} updated · {set.source}
                           </span>
                         </span>
                         <span className="history-card-chevron" aria-hidden="true">
@@ -674,9 +655,7 @@ export function ContactDetailPage() {
                     type="button"
                     className="secondary"
                     onClick={() => setVisibleSetCount((prev) => prev + HISTORY_PAGE_SIZE)}
-                  >
-                    Show more ({changeSets.length - visibleSetCount} remaining)
-                  </button>
+                  >{t("Show more (")}{changeSets.length - visibleSetCount}{" "}{t("remaining)")}</button>
                 ) : null}
               </div>
             )}
@@ -693,21 +672,19 @@ export function ContactDetailPage() {
           <div className="email-viewer">
             <div className="email-viewer-header">
               <div>
-                <p className="eyebrow">Email</p>
+                <p className="eyebrow">{t("Email")}</p>
                 <h2>{openEmailSubject || "(No subject)"}</h2>
-                {openEmailFrom ? <p className="muted">From {openEmailFrom}</p> : null}
-                {openEmailTo.length > 0 ? <p className="muted">To {openEmailTo.join(", ")}</p> : null}
+                {openEmailFrom ? <p className="muted">{t("From")}{" "}{openEmailFrom}</p> : null}
+                {openEmailTo.length > 0 ? <p className="muted">{t("To")}{" "}{openEmailTo.join(", ")}</p> : null}
                 <p className="muted">{new Date(openEmailEvent.occurredAt).toLocaleString()}</p>
               </div>
-              <button type="button" className="quiet" onClick={() => setOpenEmailId(null)}>
-                Close
-              </button>
+              <button type="button" className="quiet" onClick={() => setOpenEmailId(null)}>{t("Close")}</button>
             </div>
             <div className="email-viewer-body">
               {openEmailBodies.html ? (
                 <iframe
                   className="email-viewer-frame"
-                  title={openEmailSubject || "Email contents"}
+                  title={openEmailSubject || t("Email contents")}
                   sandbox=""
                   srcDoc={openEmailBodies.html}
                 />

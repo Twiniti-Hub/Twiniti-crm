@@ -1,3 +1,4 @@
+import { translateLabel as t, useLanguage } from "../lib/i18n";
 import { FormEvent, useEffect, useState } from "react";
 import type { AgentScope } from "@twiniti/contracts";
 import { api } from "../lib/api";
@@ -39,6 +40,7 @@ function ScopePicker({
   onChange: (scopes: AgentScope[]) => void;
   label?: string;
 }) {
+  useLanguage();
   function toggle(scope: AgentScope) {
     onChange(value.includes(scope) ? value.filter((item) => item !== scope) : [...value, scope]);
   }
@@ -47,7 +49,7 @@ function ScopePicker({
     <div className="scope-picker">
       <span className="scope-label">{label}</span>
       <details>
-        <summary>{value.length ? `${value.length} scope${value.length === 1 ? "" : "s"} selected` : "Choose scopes…"}</summary>
+        <summary>{value.length ? `${value.length} scope${value.length === 1 ? "" : "s"} selected` : t("Choose scopes…")}</summary>
         <div className="scope-options">
           {AGENT_SCOPES.map((scope) => (
             <label className="scope-option" key={scope.value}>
@@ -70,6 +72,7 @@ function ScopePicker({
 }
 
 export function AgentsPage() {
+  useLanguage();
   const [agents, setAgents] = useState<Agent[]>([]);
   const [name, setName] = useState("");
   const [purpose, setPurpose] = useState("");
@@ -167,41 +170,36 @@ export function AgentsPage() {
     <>
       <header className="topbar">
         <div>
-          <p className="eyebrow">Agent platform</p>
-          <h1>Agent access</h1>
+          <p className="eyebrow">{t("Agent platform")}</p>
+          <h1>{t("Agent access")}</h1>
         </div>
       </header>
       {error ? <div className="banner error">{error}</div> : null}
       {message ? <div className="banner info" role="status">{message}</div> : null}
       {createdToken ? (
-        <div className="banner warning" role="status">
-          Agent token (shown once): <code>{createdToken}</code>
+        <div className="banner warning" role="status">{t("Agent token (shown once):")}{" "}<code>{createdToken}</code>
         </div>
       ) : null}
       <form className="stack-form" onSubmit={onCreate}>
         <div className="form-row">
-          <label>
-            Name
-            <input value={name} onChange={(e) => setName(e.target.value)} required />
+          <label>{t("Name")}<input value={name} onChange={(e) => setName(e.target.value)} required />
           </label>
-          <label>
-            Purpose
-            <input value={purpose} onChange={(e) => setPurpose(e.target.value)} required />
+          <label>{t("Purpose")}<input value={purpose} onChange={(e) => setPurpose(e.target.value)} required />
           </label>
           <ScopePicker value={selectedScopes} onChange={setSelectedScopes} />
         </div>
         <button className="primary" type="submit" disabled={busy}>
-          {busy ? "Creating…" : "Create agent"}
+          {busy ? t("Creating…") : t("Create agent")}
         </button>
       </form>
       <div className="table-wrap">
         <table>
           <thead>
             <tr>
-              <th>Name</th>
-              <th>Purpose</th>
-              <th>Scopes</th>
-              <th>Status</th>
+              <th>{t("Name")}</th>
+              <th>{t("Purpose")}</th>
+              <th>{t("Scopes")}</th>
+              <th>{t("Status")}</th>
               <th />
             </tr>
           </thead>
@@ -212,33 +210,27 @@ export function AgentsPage() {
                 <td>{agent.purpose}</td>
                 <td>
                   {editingAgentId === agent.id ? (
-                    <ScopePicker value={editingScopes} onChange={setEditingScopes} label="Edit access" />
+                    <ScopePicker value={editingScopes} onChange={setEditingScopes} label={t("Edit access")} />
                   ) : (
                     <code>{(agent.scopes ?? []).join(", ")}</code>
                   )}
                 </td>
-                <td>{agent.revokedAt ? "Revoked" : "Active"}</td>
+                <td>{agent.revokedAt ? t("Revoked") : t("Active")}</td>
                 <td>
                   <div className="row-actions">
                     {!agent.revokedAt && editingAgentId !== agent.id ? (
-                      <button className="secondary" type="button" onClick={() => startEditing(agent)}>
-                        Edit access
-                      </button>
+                      <button className="secondary" type="button" onClick={() => startEditing(agent)}>{t("Edit access")}</button>
                     ) : null}
                     {editingAgentId === agent.id ? (
                       <>
                         <button className="primary" type="button" disabled={busy} onClick={() => saveScopes(agent.id)}>
-                          {busy ? "Saving…" : "Save access"}
+                          {busy ? t("Saving…") : t("Save access")}
                         </button>
-                        <button className="secondary" type="button" disabled={busy} onClick={() => setEditingAgentId(null)}>
-                          Cancel
-                        </button>
+                        <button className="secondary" type="button" disabled={busy} onClick={() => setEditingAgentId(null)}>{t("Cancel")}</button>
                       </>
                     ) : null}
                     {!agent.revokedAt ? (
-                      <button className="secondary" type="button" onClick={() => revoke(agent.id)}>
-                        Revoke
-                      </button>
+                      <button className="secondary" type="button" onClick={() => revoke(agent.id)}>{t("Revoke")}</button>
                     ) : null}
                   </div>
                 </td>

@@ -1,3 +1,4 @@
+import { translateLabel as t, useLanguage } from "../lib/i18n";
 import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import { api } from "../lib/api";
 import type { Me } from "../lib/me";
@@ -37,6 +38,7 @@ function defaultScheduleValue() {
 }
 
 export function CampaignsPage() {
+  useLanguage();
   const [campaigns, setCampaigns] = useState<Campaign[]>([]);
   const [segments, setSegments] = useState<SegmentOption[]>([]);
   const [me, setMe] = useState<Me | null>(null);
@@ -157,26 +159,20 @@ export function CampaignsPage() {
     <>
       <header className="topbar">
         <div>
-          <p className="eyebrow">Outbound</p>
-          <h1>Campaigns</h1>
+          <p className="eyebrow">{t("Outbound")}</p>
+          <h1>{t("Campaigns")}</h1>
         </div>
       </header>
       {error ? <div className="banner error">{error}</div> : null}
       {message ? <div className="banner info">{message}</div> : null}
       <form className="stack-form" onSubmit={onCreate}>
         <div className="form-row">
-          <label>
-            Name
-            <input value={name} onChange={(e) => setName(e.target.value)} required />
+          <label>{t("Name")}<input value={name} onChange={(e) => setName(e.target.value)} required />
           </label>
-          <label>
-            Subject
-            <input value={subject} onChange={(e) => setSubject(e.target.value)} required />
+          <label>{t("Subject")}<input value={subject} onChange={(e) => setSubject(e.target.value)} required />
           </label>
-          <label>
-            Segment audience
-            <select value={segmentId} onChange={(e) => setSegmentId(e.target.value)} required>
-              <option value="">Select segment…</option>
+          <label>{t("Segment audience")}<select value={segmentId} onChange={(e) => setSegmentId(e.target.value)} required>
+              <option value="">{t("Select segment…")}</option>
               {segments.map((segment) => (
                 <option key={segment.id} value={segment.id}>
                   {segment.name}
@@ -185,18 +181,14 @@ export function CampaignsPage() {
             </select>
           </label>
         </div>
-        <label>
-          HTML body
-          <textarea value={htmlBody} onChange={(e) => setHtmlBody(e.target.value)} rows={4} required />
+        <label>{t("HTML body")}<textarea value={htmlBody} onChange={(e) => setHtmlBody(e.target.value)} rows={4} required />
         </label>
         <button className="primary" type="submit" disabled={busy || !segmentId}>
-          {busy ? "Creating…" : "Create draft"}
+          {busy ? t("Creating…") : t("Create draft")}
         </button>
       </form>
       <div className="form-row">
-        <label>
-          Approve schedule (required for approval)
-          <input
+        <label>{t("Approve schedule (required for approval)")}<input
             type="datetime-local"
             value={approveSchedule}
             onChange={(e) => setApproveSchedule(e.target.value)}
@@ -207,13 +199,13 @@ export function CampaignsPage() {
         <table>
           <thead>
             <tr>
-              <th>Name</th>
-              <th>Status</th>
-              <th>Audience</th>
-              <th>Recipients</th>
-              <th>Scheduled</th>
-              <th>Subject</th>
-              <th>Actions</th>
+              <th>{t("Name")}</th>
+              <th>{t("Status")}</th>
+              <th>{t("Audience")}</th>
+              <th>{t("Recipients")}</th>
+              <th>{t("Scheduled")}</th>
+              <th>{t("Subject")}</th>
+              <th>{t("Actions")}</th>
             </tr>
           </thead>
           <tbody>
@@ -225,9 +217,9 @@ export function CampaignsPage() {
                 </td>
                 <td>
                   {campaign.segmentId
-                    ? segmentNameById.get(campaign.segmentId) ?? "Segment"
+                    ? segmentNameById.get(campaign.segmentId) ?? t("Segment")
                     : campaign.listId
-                      ? "List"
+                      ? t("List")
                       : "—"}
                 </td>
                 <td>{campaign.recipientCount ?? "—"}</td>
@@ -240,33 +232,27 @@ export function CampaignsPage() {
                     disabled={!canPreview(campaign) || previewBusy}
                     onClick={() => runAction(campaign.id, "preview")}
                   >
-                    {previewBusy ? "Loading…" : "Preview"}
+                    {previewBusy ? t("Loading…") : t("Preview")}
                   </button>
                   <button
                     className="secondary"
                     type="button"
                     disabled={!canRequestApproval(campaign)}
                     onClick={() => runAction(campaign.id, "request-approval")}
-                  >
-                    Request approval
-                  </button>
+                  >{t("Request approval")}</button>
                   <button
                     className="secondary"
                     type="button"
                     disabled={!canApprove(campaign)}
                     title={campaign.pendingApproval?.requestedBy === me?.id ? "Another admin must approve your request" : undefined}
                     onClick={() => runAction(campaign.id, "approve")}
-                  >
-                    Approve
-                  </button>
+                  >{t("Approve")}</button>
                   <button
                     className="primary"
                     type="button"
                     disabled={!canSend(campaign)}
                     onClick={() => runAction(campaign.id, "send")}
-                  >
-                    Send
-                  </button>
+                  >{t("Send")}</button>
                 </td>
               </tr>
             ))}
@@ -288,13 +274,11 @@ export function CampaignsPage() {
           <div className="stack-form dialog-form">
             <div className="panel-heading">
               <div>
-                <p className="eyebrow">Preview</p>
-                <h3>{preview.subject ?? "Untitled campaign"}</h3>
-                <p className="muted">Estimated recipients: {preview.recipientEstimate}</p>
+                <p className="eyebrow">{t("Preview")}</p>
+                <h3>{preview.subject ?? t("Untitled campaign")}</h3>
+                <p className="muted">{t("Estimated recipients:")}{" "}{preview.recipientEstimate}</p>
               </div>
-              <button className="secondary" type="button" onClick={() => previewDialogRef.current?.close()}>
-                Close
-              </button>
+              <button className="secondary" type="button" onClick={() => previewDialogRef.current?.close()}>{t("Close")}</button>
             </div>
             {preview.previews.length ? (
               preview.previews.map((sample) => (
@@ -302,7 +286,7 @@ export function CampaignsPage() {
                   <div className="panel-heading">
                     <div>
                       <strong>{sample.email}</strong>
-                      {sample.suppressed ? <span className="pill">Suppressed</span> : null}
+                      {sample.suppressed ? <span className="pill">{t("Suppressed")}</span> : null}
                     </div>
                   </div>
                   <div

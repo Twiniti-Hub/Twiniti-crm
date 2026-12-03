@@ -1,3 +1,4 @@
+import { translateLabel as t, useLanguage } from "../lib/i18n";
 import { lazy, Suspense, useEffect, useState } from "react";
 import { api } from "../lib/api";
 import { CanvasSurface } from "../components/CanvasSurface";
@@ -23,6 +24,7 @@ type Me = {
 };
 
 export function OverviewPage() {
+  useLanguage();
   const [overview, setOverview] = useState<Overview | null>(null);
   const [me, setMe] = useState<Me | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -51,21 +53,21 @@ export function OverviewPage() {
     <>
       <header className="topbar">
         <div>
-          <p className="eyebrow">Marketing workspace</p>
-          <h1>Overview</h1>
+          <p className="eyebrow">{t("Marketing workspace")}</p>
+          <h1>{t("Overview")}</h1>
         </div>
       </header>
       {error ? <div className="banner error">{error}</div> : null}
       <CanvasSurface>
-        <section className="canvas-metrics" aria-label="Workspace totals">
-          <StatTile label="Total contacts" value={overview?.contacts ?? "—"} deltaLabel={me ? `${me.displayName ?? me.email ?? me.type}` : "Loading actor…"} />
-          <StatTile label="Active segments" value={overview?.segments ?? "—"} deltaLabel={overview?.definition ?? "Segment counts"} />
-          <StatTile label="Campaigns" value={overview?.campaigns ?? "—"} deltaLabel={overview?.attributionModel ?? "last_touch"} />
+        <section className="canvas-metrics" aria-label={t("Workspace totals")}>
+          <StatTile label={t("Total contacts")} value={overview?.contacts ?? "—"} deltaLabel={me ? `${me.displayName ?? me.email ?? me.type}` : t("Loading actor…")} />
+          <StatTile label={t("Active segments")} value={overview?.segments ?? "—"} deltaLabel={overview?.definition ?? t("Segment counts")} />
+          <StatTile label={t("Campaigns")} value={overview?.campaigns ?? "—"} deltaLabel={overview?.attributionModel ?? "last_touch"} />
         </section>
-        <Suspense fallback={<p role="status">Loading contact growth…</p>}><ContactGrowthReport /></Suspense>
+        <Suspense fallback={<p role="status">{t("Loading contact growth…")}</p>}><ContactGrowthReport /></Suspense>
       </CanvasSurface>
       {overview?.freshness ? (
-        <p className="muted">Freshness: {new Date(overview.freshness).toLocaleString()}</p>
+        <p className="muted">{t("Freshness:")}{" "}{new Date(overview.freshness).toLocaleString()}</p>
       ) : null}
     </>
   );
