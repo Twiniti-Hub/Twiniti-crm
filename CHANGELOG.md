@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Revision 0.10.55.26 (TWI-1124): add a top-right interface-language selector with English by default and French, Spanish and Portuguese labels across the signed-in CRM. Persist the browser preference, update labels without losing form drafts, and localize shared calendar/chart controls and accessibility labels. Preserve customer content, custom properties, CSV headers, API values, public pages and authentication flows. Add multilingual browser coverage and code, agent and user documentation. No database or package-version change.
+
 - Revision 0.10.55.25 (TWI-1122): address PR #202 review findings: keep a keyboard-focusable date after month navigation and clear stale list errors after a successful reload or record creation. Add browser regressions for both paths and normalize Contacts/Companies source text to UTF-8. No database or package-version change.
 
 - Revision 0.10.55.24 (TWI-1122): integrate eight free AI Canvas Andromeda Legacy components: Overview statistic tiles and a date-filtered contact-growth chart, Contacts/Companies search and data tables with record preview drawers and empty states, and CSV import progress. Add a workspace-scoped UTC growth endpoint with a 366-day limit, keyboard/mobile checks, reduced-motion handling and application-only theme integration. Add code, agent and user documentation. No database migration or live configuration change; package version remains 0.10.55.

@@ -1,3 +1,4 @@
+import { translateLabel as t, useLanguage } from "../lib/i18n";
 import { LicenseNotice } from "../components/LicenseNotice";
 import { canOfferCheckout } from "../lib/billingCheckout";
 import { useEffect, useState } from "react";
@@ -46,6 +47,7 @@ function isWorkspaceUnlocked(me: Me | null, billing: Billing | null): boolean {
 }
 
 export function BillingPage() {
+  useLanguage();
   const [billing, setBilling] = useState<Billing | null>(null);
   const [me, setMe] = useState<Me | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -147,8 +149,8 @@ export function BillingPage() {
         <div className="stack-form">
           <LicenseNotice />
           <div>
-            <p className="eyebrow">Client billing</p>
-            <h1>{unlocked ? "Billing is active" : billing?.status === "trialing" ? "Your trial is active" : licenseExpired ? "Your subscription has expired" : "Activate your client workspace"}</h1>
+            <p className="eyebrow">{t("Client billing")}</p>
+            <h1>{unlocked ? t("Billing is active") : billing?.status === "trialing" ? t("Your trial is active") : licenseExpired ? t("Your subscription has expired") : t("Activate your client workspace")}</h1>
             {licenseExpired ? (
               <p className="muted">
                 Restart your subscription to pick up where you left off. Your client workspace and CRM data are still here.
@@ -171,9 +173,9 @@ export function BillingPage() {
           {error ? <div className="banner error">{error}</div> : null}
           {(me?.workspaces?.length ?? 0) > 1 ? (
             <label className="stack-form" style={{ gap: 6 }}>
-              <span className="muted">Switch workspace</span>
+              <span className="muted">{t("Switch workspace")}</span>
               <select
-                aria-label="Active workspace"
+                aria-label={t("Active workspace")}
                 value={me?.organizationId ?? ""}
                 onChange={(event) => {
                   const nextId = event.target.value;
@@ -194,29 +196,28 @@ export function BillingPage() {
             </label>
           ) : null}
           <div className="panel">
-            <strong>Status: {effectiveStatus}</strong>
+            <strong>{t("Status:")}{" "}{effectiveStatus}</strong>
             {billing?.status && billing.status !== effectiveStatus ? (
-              <p className="muted">Stripe status: {billing.status}</p>
+              <p className="muted">{t("Stripe status:")}{" "}{billing.status}</p>
             ) : null}
             {trialRemaining !== null ? (
               <p className="muted">
-                {billing?.trialKind === "three_month" ? "Three-month promotional trial" : "7-day free trial"} · {trialRemaining} {trialRemaining === 1 ? "day" : "days"} remaining
-              </p>
+                {billing?.trialKind === "three_month" ? t("Three-month promotional trial") : "7-day free trial"} · {trialRemaining} {trialRemaining === 1 ? "day" : "days"}{" "}{t("remaining")}</p>
             ) : null}
             {!unlocked && !confirming && !isStripeActive(billing) ? <p className="muted">{billing?.subscriptionId ? "Add a payment method to restart your subscription." : "Start your 7-day free trial. No credit card required. Add a payment method before the trial ends to keep your workspace active."}</p> : null}
-            {billing?.currentPeriodEnd ? <p className="muted">Current period ends {new Date(billing.currentPeriodEnd).toLocaleDateString()}.</p> : null}
-            {licenseReason ? <p className="muted">License status: {licenseReason}</p> : null}
+            {billing?.currentPeriodEnd ? <p className="muted">{t("Current period ends")}{" "}{new Date(billing.currentPeriodEnd).toLocaleDateString()}.</p> : null}
+            {licenseReason ? <p className="muted">{t("License status:")}{" "}{licenseReason}</p> : null}
           </div>
-          {!unlocked ? <button className="secondary" disabled={busy} onClick={() => void load()}>Refresh billing status</button> : null}
-          {!unlocked && billing?.subscriptionId ? <button className="secondary" disabled={busy} onClick={() => void openPortal()}>Manage existing subscription</button> : null}
+          {!unlocked ? <button className="secondary" disabled={busy} onClick={() => void load()}>{t("Refresh billing status")}</button> : null}
+          {!unlocked && billing?.subscriptionId ? <button className="secondary" disabled={busy} onClick={() => void openPortal()}>{t("Manage existing subscription")}</button> : null}
           {unlocked ? (
             <>
-              <button className="primary" type="button" onClick={enterWorkspace}>Enter workspace</button>
-              <button className="secondary" type="button" onClick={() => void openPortal()} disabled={busy}>{billing?.status === "trialing" ? "Add payment method / manage billing" : "Manage billing"}</button>
+              <button className="primary" type="button" onClick={enterWorkspace}>{t("Enter workspace")}</button>
+              <button className="secondary" type="button" onClick={() => void openPortal()} disabled={busy}>{billing?.status === "trialing" ? t("Add payment method / manage billing") : t("Manage billing")}</button>
             </>
           ) : canOfferCheckout(billing) ? (
             <button className="primary" type="button" onClick={() => void startCheckout()} disabled={busy || confirming || Boolean(error) || billing?.checkoutAllowed !== true || isStripeActive(billing)}>
-              {busy ? "Opening checkout…" : licenseExpired ? "Restart subscription" : "Continue to secure checkout"}
+              {busy ? t("Opening checkout…") : licenseExpired ? t("Restart subscription") : t("Continue to secure checkout")}
             </button>
           ) : <p className="muted">{billing?.status === "trialing" ? "Your trial is active. No additional checkout or payment is needed during the trial." : "Refresh billing to confirm your existing subscription before continuing."}</p>}
         </div>

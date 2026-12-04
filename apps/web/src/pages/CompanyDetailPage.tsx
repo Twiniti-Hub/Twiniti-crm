@@ -1,3 +1,4 @@
+import { translateLabel as t, useLanguage } from "../lib/i18n";
 import { Link, useParams } from "react-router";
 import { useEffect, useState } from "react";
 import { api } from "../lib/api";
@@ -25,6 +26,7 @@ type CompanyDetail = {
 type WebVisit = { id: string; occurredAt: string; payload: { capturedUrl?: string; referrer?: string | null; timePrecision?: string } };
 
 export function CompanyDetailPage() {
+  useLanguage();
   const { id } = useParams<{ id: string }>();
   const [company, setCompany] = useState<CompanyDetail | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -38,7 +40,7 @@ export function CompanyDetailPage() {
   }, [id]);
 
   if (!company && !error) {
-    return <div className="banner info">Loading company…</div>;
+    return <div className="banner info">{t("Loading company…")}</div>;
   }
 
   return (
@@ -46,34 +48,32 @@ export function CompanyDetailPage() {
       <header className="topbar">
         <div>
           <p className="eyebrow">CRM</p>
-          <h1>{company?.name ?? "Company"}</h1>
+          <h1>{company?.name ?? t("Company")}</h1>
         </div>
-        <Link className="quiet" to="/companies">
-          Back to companies
-        </Link>
+        <Link className="quiet" to="/companies">{t("Back to companies")}</Link>
       </header>
       {error ? <div className="banner error">{error}</div> : null}
       {company ? (
         <>
           <section className="panel">
-            <p className="eyebrow">Company details</p>
+            <p className="eyebrow">{t("Company details")}</p>
             <div className="table-wrap">
               <table>
                 <tbody>
                   <tr>
-                    <th>Name</th>
+                    <th>{t("Name")}</th>
                     <td>{company.name}</td>
                   </tr>
                   <tr>
-                    <th>Domain</th>
+                    <th>{t("Domain")}</th>
                     <td>{company.domain ?? "—"}</td>
                   </tr>
                   <tr>
-                    <th>Industry</th>
+                    <th>{t("Industry")}</th>
                     <td>{company.industry ?? "—"}</td>
                   </tr>
                   <tr>
-                    <th>Lifecycle stage</th>
+                    <th>{t("Lifecycle stage")}</th>
                     <td>{company.lifecycleStage ?? "—"}</td>
                   </tr>
                   {Object.entries(company.properties ?? {}).map(([key, value]) => (
@@ -89,21 +89,20 @@ export function CompanyDetailPage() {
 
           <section className="panel" style={{ marginTop: 16 }}>
             <p className="eyebrow">Web Visitors</p>
-            <h3>Website visits: {company.webVisitors?.visitCount ?? 0}</h3>
-            <p className="muted">
-              First visit: {company.webVisitors?.firstVisitedAt ? new Date(company.webVisitors.firstVisitedAt).toLocaleString() : "—"}
-              {" · "}Last visit: {company.webVisitors?.lastVisitedAt ? new Date(company.webVisitors.lastVisitedAt).toLocaleString() : "—"}
+            <h3>{t("Website visits:")}{" "}{company.webVisitors?.visitCount ?? 0}</h3>
+            <p className="muted">{t("First visit:")}{" "}{company.webVisitors?.firstVisitedAt ? new Date(company.webVisitors.firstVisitedAt).toLocaleString() : "—"}
+              {" · "}{t("Last visit:")}{" "}{company.webVisitors?.lastVisitedAt ? new Date(company.webVisitors.lastVisitedAt).toLocaleString() : "—"}
             </p>
             {webVisits.length ? (
-              <div className="table-wrap"><table><thead><tr><th>Visited</th><th>Page</th><th>Referrer</th></tr></thead><tbody>
+              <div className="table-wrap"><table><thead><tr><th>{t("Visited")}</th><th>{t("Page")}</th><th>{t("Referrer")}</th></tr></thead><tbody>
                 {webVisits.map((visit) => <tr key={visit.id}><td>{visit.payload.timePrecision === "date" ? new Date(visit.occurredAt).toLocaleDateString() : new Date(visit.occurredAt).toLocaleString()}</td><td>{visit.payload.capturedUrl ?? "—"}</td><td>{visit.payload.referrer ?? "—"}</td></tr>)}
               </tbody></table></div>
             ) : <p className="muted">No website visits recorded.</p>}
           </section>
 
           <section className="panel" style={{ marginTop: 16 }}>
-            <p className="eyebrow">Associated contacts</p>
-            <h3>Contacts at this company</h3>
+            <p className="eyebrow">{t("Associated contacts")}</p>
+            <h3>{t("Contacts at this company")}</h3>
             {company.contacts.length === 0 ? (
               <p className="muted">No contacts are associated with this company yet.</p>
             ) : (
@@ -111,17 +110,17 @@ export function CompanyDetailPage() {
                 <table>
                   <thead>
                     <tr>
-                      <th>Email</th>
-                      <th>Name</th>
-                      <th>Phone</th>
-                      <th>Lifecycle</th>
+                      <th>{t("Email")}</th>
+                      <th>{t("Name")}</th>
+                      <th>{t("Phone")}</th>
+                      <th>{t("Lifecycle")}</th>
                     </tr>
                   </thead>
                   <tbody>
                     {company.contacts.map((contact) => (
                       <tr key={contact.id}>
                         <td>
-                          <Link to={`/contacts/${contact.id}`}>{contact.email ?? contact.phone ?? "Unnamed contact"}</Link>
+                          <Link to={`/contacts/${contact.id}`}>{contact.email ?? contact.phone ?? t("Unnamed contact")}</Link>
                         </td>
                         <td>{[contact.firstName, contact.lastName].filter(Boolean).join(" ") || "—"}</td>
                         <td>{contact.phone ?? "—"}</td>

@@ -1,5 +1,6 @@
 'use client';
 
+import { translateLabel as t, useLanguage, type Language } from '@/lib/i18n';
 import { forwardRef, useEffect, useMemo, useRef, useState } from 'react';
 import type {
   CSSProperties,
@@ -29,8 +30,6 @@ const V = {
   textFaint:     `var(--andromeda-text-faint, ${tokens.color.text.faint})`,
 };
 
-const MONTHS_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-const MONTHS_LONG  = ['JANUARY', 'FEBRUARY', 'MARCH', 'APRIL', 'MAY', 'JUNE', 'JULY', 'AUGUST', 'SEPTEMBER', 'OCTOBER', 'NOVEMBER', 'DECEMBER'];
 const DOW = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
 
 type DateRange = { start: Date; end: Date | null };
@@ -83,9 +82,9 @@ function buildMonthGrid(viewDate: Date) {
   });
 }
 
-function formatRangeChip(range: DateRange | null | undefined) {
-  if (!range || !range.start) return 'Any dates';
-  const fmt = (d: Date) => `${MONTHS_SHORT[d.getMonth()]} ${d.getDate()}`;
+function formatRangeChip(range: DateRange | null | undefined, language: Language) {
+  if (!range || !range.start) return t('Any dates');
+  const fmt = (d: Date) => d.toLocaleDateString(language, { month: 'short', day: 'numeric' });
   if (!range.end || isSameDay(range.start, range.end)) return fmt(range.start);
   return `${fmt(range.start)} → ${fmt(range.end)}`;
 }
@@ -177,6 +176,7 @@ export const DateRangePicker = forwardRef<HTMLDivElement, DateRangePickerProps>(
   { value, onChange, presetLabel, defaultOpen = false, staticOpen = false, className, style, ...props },
   ref,
 ) {
+  const language = useLanguage();
   const [open, setOpen]         = useState(defaultOpen || staticOpen);
   const [anchor, setAnchor]     = useState<Date | null>(null);
   const [hover, setHover]       = useState<Date | null>(null);
@@ -339,7 +339,7 @@ export const DateRangePicker = forwardRef<HTMLDivElement, DateRangePickerProps>(
       >
         <CalendarBlank size={13} />
         {presetLabel ? `${presetLabel} · ` : ''}
-        {formatRangeChip(value)}
+        {formatRangeChip(value, language)}
         <ChevronDown weight="bold"
           size={10}
           style={{
@@ -353,7 +353,7 @@ export const DateRangePicker = forwardRef<HTMLDivElement, DateRangePickerProps>(
       {open ? (
         <div
           role="dialog"
-          aria-label="Select date range"
+          aria-label={t("Select date range")}
           className="adp-panel"
           style={{
             position: 'absolute',
@@ -383,7 +383,7 @@ export const DateRangePicker = forwardRef<HTMLDivElement, DateRangePickerProps>(
               type="button"
               className="adp-nav"
               onClick={() => navigateMonth(-1)}
-              aria-label="Previous month"
+              aria-label={t("Previous month")}
               style={{
                 width: `var(--andromeda-6, 24px)`,
                 height: `var(--andromeda-6, 24px)`,
@@ -410,14 +410,14 @@ export const DateRangePicker = forwardRef<HTMLDivElement, DateRangePickerProps>(
                 textTransform: 'uppercase',
               }}
             >
-              {MONTHS_LONG[viewDate.getMonth()]} {viewDate.getFullYear()}
+              {viewDate.toLocaleDateString(language, { month: 'long' })} {viewDate.getFullYear()}
             </span>
 
             <button
               type="button"
               className="adp-nav"
               onClick={() => navigateMonth(1)}
-              aria-label="Next month"
+              aria-label={t("Next month")}
               style={{
                 width: `var(--andromeda-6, 24px)`,
                 height: `var(--andromeda-6, 24px)`,
@@ -443,7 +443,7 @@ export const DateRangePicker = forwardRef<HTMLDivElement, DateRangePickerProps>(
               gap: tokens.spacing[1],
             }}
           >
-            {DOW.map((d, i) => (
+            {DOW.map((_, i) => (
               <span
                 key={`dow-${i}`}
                 style={{
@@ -456,7 +456,7 @@ export const DateRangePicker = forwardRef<HTMLDivElement, DateRangePickerProps>(
                   textTransform: 'uppercase',
                 }}
               >
-                {d}
+                {new Date(2024, 0, 1 + i).toLocaleDateString(language, { weekday: 'narrow' })}
               </span>
             ))}
           </div>
@@ -528,7 +528,7 @@ export const DateRangePicker = forwardRef<HTMLDivElement, DateRangePickerProps>(
                   onClick={() => handleDayClick(day)}
                   onKeyDown={handleGridKeyDown}
                   onMouseEnter={() => { if (anchor) setHover(day); }}
-                  aria-label={day.toDateString()}
+                  aria-label={day.toLocaleDateString(language, { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}
                   style={cellStyle}
                 >
                   {day.getDate()}

@@ -1,3 +1,4 @@
+import { translateLabel as t, useLanguage } from "../lib/i18n";
 import { FormEvent, useEffect, useState } from "react";
 import { api } from "../lib/api";
 
@@ -9,6 +10,7 @@ type Workflow = {
 };
 
 export function WorkflowsPage() {
+  useLanguage();
   const [workflows, setWorkflows] = useState<Workflow[]>([]);
   const [name, setName] = useState("");
   const [triggerType, setTriggerType] = useState("form_submission");
@@ -51,40 +53,36 @@ export function WorkflowsPage() {
     <>
       <header className="topbar">
         <div>
-          <p className="eyebrow">Journeys</p>
-          <h1>Workflows</h1>
+          <p className="eyebrow">{t("Journeys")}</p>
+          <h1>{t("Workflows")}</h1>
         </div>
       </header>
       {error ? <div className="banner error">{error}</div> : null}
       <form className="stack-form" onSubmit={onCreate}>
         <div className="form-row">
-          <label>
-            Name
-            <input value={name} onChange={(e) => setName(e.target.value)} required />
+          <label>{t("Name")}<input value={name} onChange={(e) => setName(e.target.value)} required />
           </label>
-          <label>
-            Trigger
-            <select value={triggerType} onChange={(e) => setTriggerType(e.target.value)}>
+          <label>{t("Trigger")}<select value={triggerType} onChange={(e) => setTriggerType(e.target.value)}>
               <option value="form_submission">form_submission</option>
               <option value="contact_created">contact_created</option>
               <option value="property_changed">property_changed</option>
               <option value="segment_enter">segment_enter</option>
-              <option value="manual">manual</option>
-              <option value="event">event</option>
+              <option value="manual">{t("manual")}</option>
+              <option value="event">{t("event")}</option>
             </select>
           </label>
         </div>
         <button className="primary" type="submit" disabled={busy}>
-          {busy ? "Creating…" : "Create workflow"}
+          {busy ? t("Creating…") : t("Create workflow")}
         </button>
       </form>
       <div className="table-wrap">
         <table>
           <thead>
             <tr>
-              <th>Name</th>
-              <th>Trigger</th>
-              <th>Status</th>
+              <th>{t("Name")}</th>
+              <th>{t("Trigger")}</th>
+              <th>{t("Status")}</th>
             </tr>
           </thead>
           <tbody>

@@ -1,3 +1,4 @@
+import { translateLabel as t, useLanguage } from "../lib/i18n";
 import { FormEvent, useEffect, useState } from "react";
 import { Navigate } from "react-router";
 import {
@@ -73,6 +74,7 @@ type Dashboard = {
 };
 
 export function SuperAdminPage() {
+  useLanguage();
   const [me, setMe] = useState<Me | null>(null);
   const [companies, setCompanies] = useState<Company[]>([]);
   const [dashboard, setDashboard] = useState<Dashboard | null>(null);
@@ -147,7 +149,7 @@ export function SuperAdminPage() {
   }, [selectedId, me?.isSuperAdmin]);
 
   if (loading) {
-    return <div className="panel">Loading…</div>;
+    return <div className="panel">{t("Loading…")}</div>;
   }
 
   if (!me?.isSuperAdmin) {
@@ -283,8 +285,8 @@ export function SuperAdminPage() {
     <>
       <header className="topbar">
         <div>
-          <p className="eyebrow">Platform</p>
-          <h1>Super Admin</h1>
+          <p className="eyebrow">{t("Platform")}</p>
+          <h1>{t("Super Admin")}</h1>
         </div>
       </header>
       {error ? <div className="banner error">{error}</div> : null}
@@ -294,11 +296,11 @@ export function SuperAdminPage() {
         <section className="panel">
           <div style={{ display: "flex", justifyContent: "space-between", gap: 12, alignItems: "start" }}>
             <div>
-              <p className="eyebrow">Platform health</p>
-              <h3>Commercial dashboard</h3>
+              <p className="eyebrow">{t("Platform health")}</p>
+              <h3>{t("Commercial dashboard")}</h3>
               <p className="muted">Global view across US, UK, and EU workspaces. Updated {new Date(dashboard.generatedAt).toLocaleString()}.</p>
             </div>
-            <button className="secondary" type="button" onClick={() => loadDashboard().catch((err) => setError(err instanceof Error ? err.message : "Refresh failed"))}>Refresh</button>
+            <button className="secondary" type="button" onClick={() => loadDashboard().catch((err) => setError(err instanceof Error ? err.message : "Refresh failed"))}>{t("Refresh")}</button>
           </div>
           <div className="metric-grid" style={{ marginTop: 16 }}>
             {[
@@ -316,13 +318,13 @@ export function SuperAdminPage() {
           {dashboard.totals.trialsEnding > 0 ? <p className="banner info" style={{ marginTop: 14 }}>{dashboard.totals.trialsEnding} trial{dashboard.totals.trialsEnding === 1 ? " is" : "s are"} currently scheduled to end.</p> : null}
           <div className="table-wrap" style={{ marginTop: 16 }}>
             <div className="form-row" style={{ alignItems: "end", marginBottom: 12 }}>
-              <label>Show <select value={dashboardFilter} onChange={(event) => setDashboardFilter(event.target.value)}><option value="all">All organizations</option><option value="trialing">Trial organizations</option><option value="paid">Paid organizations</option><option value="attention">Needs attention</option></select></label>
+              <label>{t("Show")}{" "}<select value={dashboardFilter} onChange={(event) => setDashboardFilter(event.target.value)}><option value="all">{t("All organizations")}</option><option value="trialing">{t("Trial organizations")}</option><option value="paid">{t("Paid organizations")}</option><option value="attention">{t("Needs attention")}</option></select></label>
             </div>
             <table>
-              <thead><tr><th>Organization</th><th>Kind</th><th>Region</th><th>Users</th><th>Agents</th><th>Companies</th><th>Contacts</th><th>Billing</th><th>Trial / conversion</th><th>License</th></tr></thead>
+              <thead><tr><th>{t("Organization")}</th><th>{t("Kind")}</th><th>{t("Region")}</th><th>{t("Users")}</th><th>{t("Agents")}</th><th>{t("Companies")}</th><th>{t("Contacts")}</th><th>{t("Billing")}</th><th>{t("Trial / conversion")}</th><th>{t("License")}</th></tr></thead>
               <tbody>{dashboardRows.map((row) => <tr key={`${row.regionCode}-${row.id}`}>
                 <td><b>{row.name}</b><small style={{ display: "block" }}>{new Date(row.createdAt).toLocaleDateString()}</small></td>
-                <td>{row.workspaceKind === "personal" ? "Personal" : "Company"}</td>
+                <td>{row.workspaceKind === "personal" ? t("Personal") : t("Company")}</td>
                 <td>{row.regionCode.toUpperCase()}</td><td>{row.activeUserCount}</td><td>{row.agentCount}</td><td>{row.companyCount}</td><td>{row.contactCount}</td>
                 <td>{row.billingStatus ?? "pending"}</td>
                 <td>{row.billingStatus === "trialing" ? `${row.trialKind ?? "unknown"}${row.trialEnd ? ` · ends ${new Date(row.trialEnd).toLocaleDateString()}` : ""}` : row.trialConvertedAt ? `Converted ${new Date(row.trialConvertedAt).toLocaleDateString()}` : "—"}</td>
@@ -334,20 +336,18 @@ export function SuperAdminPage() {
       ) : null}
 
       <section className="panel">
-        <p className="eyebrow">Workspace access</p>
-        <h3>Open a workspace</h3>
+        <p className="eyebrow">{t("Workspace access")}</p>
+        <h3>{t("Open a workspace")}</h3>
         <p className="muted">
           Choose the workspace this browser should use for CRM operations. Access is limited to
           workspaces in this regional server.
         </p>
         <div className="form-row" style={{ alignItems: "end", marginTop: 12 }}>
-          <label>
-            Active workspace
-            <select
+          <label>{t("Active workspace")}<select
               value={activeWorkspaceId ?? ""}
               onChange={(event) => setActiveWorkspaceId(event.target.value || null)}
             >
-              <option value="">Choose a workspace…</option>
+              <option value="">{t("Choose a workspace…")}</option>
               {companies.map((company) => (
                 <option key={company.id} value={company.id}>
                   {company.name}
@@ -358,13 +358,9 @@ export function SuperAdminPage() {
             </select>
           </label>
           <div style={{ display: "flex", gap: 8 }}>
-            <button className="primary" type="button" disabled={!activeWorkspaceId} onClick={onOpenWorkspace}>
-              Open workspace
-            </button>
+            <button className="primary" type="button" disabled={!activeWorkspaceId} onClick={onOpenWorkspace}>{t("Open workspace")}</button>
             {me.organizationId ? (
-              <button className="secondary" type="button" onClick={onReturnToAdminConsole}>
-                Return to admin console
-              </button>
+              <button className="secondary" type="button" onClick={onReturnToAdminConsole}>{t("Return to admin console")}</button>
             ) : null}
           </div>
         </div>
@@ -376,26 +372,20 @@ export function SuperAdminPage() {
       </section>
 
       <section className="panel">
-        <p className="eyebrow">Create</p>
-        <h3>New company</h3>
+        <p className="eyebrow">{t("Create")}</p>
+        <h3>{t("New company")}</h3>
         <form className="stack-form" style={{ boxShadow: "none", border: 0, padding: 0 }} onSubmit={onCreateCompany}>
           <div className="form-row">
-            <label>
-              Company name
-              <input
+            <label>{t("Company name")}<input
                 value={companyName}
                 onChange={(e) => setCompanyName(e.target.value)}
                 required
                 placeholder="Northwind Labs"
               />
             </label>
-            <label>
-              Country
-              <CountrySelect value={countryCode} onChange={setCountryCode} />
+            <label>{t("Country")}<CountrySelect value={countryCode} onChange={setCountryCode} />
             </label>
-            <label>
-              First admin email (optional)
-              <input
+            <label>{t("First admin email (optional)")}<input
                 type="email"
                 value={inviteAdminEmail}
                 onChange={(e) => setInviteAdminEmail(e.target.value)}
@@ -404,36 +394,30 @@ export function SuperAdminPage() {
             </label>
           </div>
           <button className="primary" type="submit" disabled={busy}>
-            {busy ? "Creating…" : "Create company"}
+            {busy ? t("Creating…") : t("Create company")}
           </button>
         </form>
       </section>
 
       <section className="panel">
-        <p className="eyebrow">Create</p>
-        <h3>New personal workspace</h3>
+        <p className="eyebrow">{t("Create")}</p>
+        <h3>{t("New personal workspace")}</h3>
         <p className="muted">
           Creates a separate personal CRM workspace (not a company org). Country still selects the
           residency region for this cell.
         </p>
         <form className="stack-form" style={{ boxShadow: "none", border: 0, padding: 0, marginTop: 12 }} onSubmit={onCreatePersonalWorkspace}>
           <div className="form-row">
-            <label>
-              Workspace name
-              <input
+            <label>{t("Workspace name")}<input
                 value={personalName}
                 onChange={(e) => setPersonalName(e.target.value)}
                 required
                 placeholder="Personal — Jane Doe"
               />
             </label>
-            <label>
-              Country
-              <CountrySelect value={personalCountryCode} onChange={setPersonalCountryCode} />
+            <label>{t("Country")}<CountrySelect value={personalCountryCode} onChange={setPersonalCountryCode} />
             </label>
-            <label>
-              Owner email (optional)
-              <input
+            <label>{t("Owner email (optional)")}<input
                 type="email"
                 value={personalOwnerEmail}
                 onChange={(e) => setPersonalOwnerEmail(e.target.value)}
@@ -442,23 +426,23 @@ export function SuperAdminPage() {
             </label>
           </div>
           <button className="primary" type="submit" disabled={busy}>
-            {busy ? "Creating…" : "Create personal workspace"}
+            {busy ? t("Creating…") : t("Create personal workspace")}
           </button>
         </form>
       </section>
 
       <div className="split" style={{ marginTop: 15 }}>
         <section className="panel">
-          <p className="eyebrow">Companies</p>
-          <h3>All workspaces</h3>
+          <p className="eyebrow">{t("Companies")}</p>
+          <h3>{t("All workspaces")}</h3>
           <div className="table-wrap" style={{ marginTop: 12 }}>
             <table>
               <thead>
                 <tr>
-                  <th>Name</th>
-                  <th>Kind</th>
-                  <th>Members</th>
-                  <th>Created</th>
+                  <th>{t("Name")}</th>
+                  <th>{t("Kind")}</th>
+                  <th>{t("Members")}</th>
+                  <th>{t("Created")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -469,7 +453,7 @@ export function SuperAdminPage() {
                     onClick={() => setSelectedId(company.id)}
                   >
                     <td>{company.name}</td>
-                    <td>{company.workspaceKind === "personal" ? "Personal" : "Company"}</td>
+                    <td>{company.workspaceKind === "personal" ? t("Personal") : t("Company")}</td>
                     <td>{company.memberCount}</td>
                     <td>{new Date(company.createdAt).toLocaleDateString()}</td>
                   </tr>
@@ -480,14 +464,12 @@ export function SuperAdminPage() {
         </section>
 
         <section className="panel">
-          <p className="eyebrow">Manage</p>
-          <h3>{selected ? selected.name : "Select a company"}</h3>
+          <p className="eyebrow">{t("Manage")}</p>
+          <h3>{selected ? selected.name : t("Select a company")}</h3>
           {selected ? (
             <>
               <form className="stack-form" style={{ boxShadow: "none", border: 0, padding: 0, marginTop: 12 }} onSubmit={onInvite}>
-                <label>
-                  Invite email
-                  <input
+                <label>{t("Invite email")}<input
                     type="email"
                     value={inviteEmail}
                     onChange={(e) => setInviteEmail(e.target.value)}
@@ -495,24 +477,22 @@ export function SuperAdminPage() {
                     placeholder="person@company.com"
                   />
                 </label>
-                <label>
-                  Role
-                  <select value={inviteRole} onChange={(e) => setInviteRole(e.target.value as "admin" | "member")}>
-                    <option value="member">Member</option>
-                    <option value="admin">Company Admin</option>
+                <label>{t("Role")}<select value={inviteRole} onChange={(e) => setInviteRole(e.target.value as "admin" | "member")}>
+                    <option value="member">{t("Member")}</option>
+                    <option value="admin">{t("Company Admin")}</option>
                   </select>
                 </label>
                 <button className="primary" type="submit" disabled={busy}>
-                  {busy ? "Sending…" : "Invite person"}
+                  {busy ? t("Sending…") : t("Invite person")}
                 </button>
               </form>
 
-              <p className="eyebrow" style={{ marginTop: 18 }}>Members</p>
+              <p className="eyebrow" style={{ marginTop: 18 }}>{t("Members")}</p>
               <ul className="tool-list">
                 {members.map((member) => (
                   <div key={member.id}>
                     <div>
-                      <b>{member.displayName ?? member.email ?? "User"}</b>
+                      <b>{member.displayName ?? member.email ?? t("User")}</b>
                       <small>{member.email}</small>
                     </div>
                     <em>{member.role}</em>
@@ -520,16 +500,16 @@ export function SuperAdminPage() {
                 ))}
               </ul>
 
-              <p className="eyebrow" style={{ marginTop: 18 }}>Pending invites</p>
+              <p className="eyebrow" style={{ marginTop: 18 }}>{t("Pending invites")}</p>
               {invitations.length === 0 ? (
-                <p className="muted">None</p>
+                <p className="muted">{t("None")}</p>
               ) : (
                 <ul className="tool-list">
                   {invitations.map((invite) => (
                     <div key={invite.id}>
                       <div>
                         <b>{invite.email}</b>
-                        <small>Expires {new Date(invite.expiresAt).toLocaleDateString()}</small>
+                        <small>{t("Expires")}{" "}{new Date(invite.expiresAt).toLocaleDateString()}</small>
                       </div>
                       <em>{invite.role}</em>
                     </div>

@@ -56,3 +56,7 @@ Operator guide for connecting Resend (domains, MX receiving, webhooks, BCC):
   administration. Super Admins can select the workspace context from the
   persistent workspace control.
 
+## Interface language
+
+See [Choose your interface language](languages.md) for English, French, Spanish
+and Portuguese labels and the boundary between interface text and your data.

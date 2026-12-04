@@ -1,3 +1,4 @@
+import { translateLabel as t, useLanguage } from "../lib/i18n";
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router";
 import { api } from "../lib/api";
@@ -69,6 +70,7 @@ async function readRowsFile(file: File): Promise<Record<string, unknown>[]> {
 }
 
 export function ImportPage() {
+  useLanguage();
   const [contactsFile, setContactsFile] = useState<File | null>(null);
   const [contactsRows, setContactsRows] = useState<Record<string, unknown>[]>([]);
   const [contactsHeaders, setContactsHeaders] = useState<string[]>([]);
@@ -256,12 +258,10 @@ export function ImportPage() {
     <>
       <header className="topbar">
         <div>
-          <p className="eyebrow">Migration</p>
-          <h1>Contact import</h1>
+          <p className="eyebrow">{t("Migration")}</p>
+          <h1>{t("Contact import")}</h1>
         </div>
-        <Link className="quiet" to="/contacts">
-          Back to contacts
-        </Link>
+        <Link className="quiet" to="/contacts">{t("Back to contacts")}</Link>
       </header>
       <p className="muted">
         Upload one CSV file. Contact fields and identity columns are detected from the header row; every other column becomes a tenant custom property and is stored in the contact JSON structure. Sample fixtures live in{" "}
@@ -271,10 +271,8 @@ export function ImportPage() {
 
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))", gap: "1.5rem" }}>
         <form className="stack-form" onSubmit={onImportContacts}>
-          <h3>Contact CSV</h3>
-          <label>
-            CSV file
-            <input
+          <h3>{t("Contact CSV")}</h3>
+          <label>{t("CSV file")}<input
               type="file"
               accept="text/csv,.csv"
               onChange={(e) => void onContactsFileChange(e.target.files?.[0] ?? null)}
@@ -282,9 +280,9 @@ export function ImportPage() {
           </label>
           {contactsPreview ? (
             <div className="code-block">
-              <div>Detected {contactsPreview.rowCount} contact rows.</div>
-              <div>Contact fields: {detectedFields.contactFields.join(", ") || "none"}</div>
-              <div>Property fields: {detectedFields.propertyFields.join(", ") || "none"}</div>
+              <div>{t("Detected")}{" "}{contactsPreview.rowCount} contact rows.</div>
+              <div>{t("Contact fields:")}{" "}{detectedFields.contactFields.join(", ") || "none"}</div>
+              <div>{t("Property fields:")}{" "}{detectedFields.propertyFields.join(", ") || "none"}</div>
               {detectedFields.propertyFields.length ? (
                 <div className="muted">
                   Custom columns are created automatically for this tenant if they do not already have a property definition.
@@ -293,34 +291,31 @@ export function ImportPage() {
             </div>
           ) : null}
           <button className="primary" type="submit" disabled={busy !== null || !contactsFile}>
-            {busy === "contacts" ? "Working…" : "Import contacts"}
+            {busy === "contacts" ? t("Working…") : t("Import contacts")}
           </button>
         </form>
 
         <form className="stack-form" onSubmit={onImportCompanies}>
-          <h3>Company CSV</h3>
-          <label>
-            CSV file
-            <input
+          <h3>{t("Company CSV")}</h3>
+          <label>{t("CSV file")}<input
               type="file"
               accept="text/csv,.csv"
               onChange={(e) => void onCompaniesFileChange(e.target.files?.[0] ?? null)}
             />
           </label>
-          <div className="muted">
-            Supported columns: <code>Company name</code>, <code>Industry</code>, <code>Company owner</code>, <code>Create Date</code>, <code>Phone Number</code>, <code>Last Activity Date</code>, <code>City</code>, <code>Country/Region</code>.
+          <div className="muted">{t("Supported columns:")}{" "}<code>Company name</code>, <code>Industry</code>, <code>Company owner</code>, <code>Create Date</code>, <code>Phone Number</code>, <code>Last Activity Date</code>, <code>City</code>, <code>Country/Region</code>.
           </div>
           {companiesPreview ? (
             <div className="code-block">
-              <div>Detected {companiesPreview.rowCount} company rows.</div>
-              <div>Headers: {companiesPreview.headers.join(", ")}</div>
+              <div>{t("Detected")}{" "}{companiesPreview.rowCount} company rows.</div>
+              <div>{t("Headers:")}{" "}{companiesPreview.headers.join(", ")}</div>
               <div className="muted">
-                <code>Company name</code> and <code>Industry</code> map to core company fields. The remaining supported columns are stored as company properties.
+                <code>Company name</code>{" "}{t("and")}{" "}<code>Industry</code> map to core company fields. The remaining supported columns are stored as company properties.
               </div>
             </div>
           ) : null}
           <button className="primary" type="submit" disabled={busy !== null || !companiesFile}>
-            {busy === "companies" ? "Working…" : "Import companies"}
+            {busy === "companies" ? t("Working…") : t("Import companies")}
           </button>
         </form>
       </div>
@@ -334,10 +329,10 @@ export function ImportPage() {
         <CanvasSurface className="canvas-report">
           <p role="status">{activeJob.status} · {formatJobSummary(activeJob)}</p>
           {(readStat(activeJob, "total") || readStat(activeJob, "queued")) > 0 ? <ProgressBar
-            label="Rows processed"
+            label={t("Rows processed")}
             value={Math.round(100 * (readStat(activeJob, "imported") + readStat(activeJob, "updated") + readStat(activeJob, "failed")) / (readStat(activeJob, "total") || readStat(activeJob, "queued")))}
             variant={activeJob.status === "failed" ? "fault" : readStat(activeJob, "failed") > 0 ? "warning" : "default"}
-          /> : <p className="muted">Waiting for row totals…</p>}
+          /> : <p className="muted">{t("Waiting for row totals…")}</p>}
           {activeJob.error ? <p role="alert">{activeJob.error}</p> : null}
         </CanvasSurface>
       ) : null}
@@ -345,8 +340,8 @@ export function ImportPage() {
       <section className="stack-form">
         <div className="topbar">
           <div>
-            <p className="eyebrow">History</p>
-            <h3>Recent imports</h3>
+            <p className="eyebrow">{t("History")}</p>
+            <h3>{t("Recent imports")}</h3>
           </div>
         </div>
         {!jobHistory.length ? (
@@ -379,28 +374,28 @@ export function ImportPage() {
 
         {selectedJob ? (
           <div className="code-block">
-            <div><strong>Selected job:</strong> {selectedJob.id}</div>
-            <div><strong>Status:</strong> {selectedJob.status}</div>
-            <div><strong>Summary:</strong> {formatJobSummary(selectedJob)}</div>
-            {selectedJob.error ? <div><strong>Job error:</strong> {selectedJob.error}</div> : null}
-            <div><strong>Started:</strong> {selectedJob.createdAt ? new Date(selectedJob.createdAt).toLocaleString() : "Unknown"}</div>
-            <div><strong>Completed:</strong> {selectedJob.completedAt ? new Date(selectedJob.completedAt).toLocaleString() : "Not yet"}</div>
+            <div><strong>{t("Selected job:")}</strong> {selectedJob.id}</div>
+            <div><strong>{t("Status:")}</strong> {selectedJob.status}</div>
+            <div><strong>{t("Summary:")}</strong> {formatJobSummary(selectedJob)}</div>
+            {selectedJob.error ? <div><strong>{t("Job error:")}</strong> {selectedJob.error}</div> : null}
+            <div><strong>{t("Started:")}</strong> {selectedJob.createdAt ? new Date(selectedJob.createdAt).toLocaleString() : t("Unknown")}</div>
+            <div><strong>{t("Completed:")}</strong> {selectedJob.completedAt ? new Date(selectedJob.completedAt).toLocaleString() : t("Not yet")}</div>
           </div>
         ) : null}
 
         {selectedJob ? (
           <div>
-            <h3>Failed rows</h3>
+            <h3>{t("Failed rows")}</h3>
             {selectedFailures === undefined ? (
-              <div className="muted">Loading failed rows…</div>
+              <div className="muted">{t("Loading failed rows…")}</div>
             ) : selectedFailures.length === 0 ? (
               <div className="muted">No failed rows recorded for this import.</div>
             ) : (
               <div className="code-block">
                 {selectedFailures.map((failure) => (
                   <div key={failure.id} style={{ marginBottom: "1rem" }}>
-                    <div><strong>Row:</strong> {failure.externalId || failure.id}</div>
-                    <div><strong>Error:</strong> {failure.error || "Unknown failure"}</div>
+                    <div><strong>{t("Row:")}</strong> {failure.externalId || failure.id}</div>
+                    <div><strong>{t("Error:")}</strong> {failure.error || "Unknown failure"}</div>
                     <pre>{JSON.stringify(failure.payload, null, 2)}</pre>
                   </div>
                 ))}

@@ -1,3 +1,4 @@
+import { translateLabel as t, useLanguage } from "../lib/i18n";
 import { LicenseNotice } from "../components/LicenseNotice";
 import { FormEvent, useEffect, useState } from "react";
 import { Link } from "react-router";
@@ -54,6 +55,7 @@ type ContactSyncConflict = { id: string; source: ContactSyncPerson };
 const API_BASE = (import.meta.env?.VITE_API_URL ?? "").replace(/\/$/, "");
 
 export function SettingsPage() {
+  useLanguage();
   const [me, setMe] = useState<Me | null>(null);
   const [members, setMembers] = useState<Member[]>([]);
   const [invitations, setInvitations] = useState<Invitation[]>([]);
@@ -420,8 +422,8 @@ export function SettingsPage() {
     <>
       <header className="topbar">
         <div>
-          <p className="eyebrow">Workspace</p>
-          <h1>Settings</h1>
+          <p className="eyebrow">{t("Workspace")}</p>
+          <h1>{t("Settings")}</h1>
         </div>
       </header>
       <LicenseNotice />
@@ -429,10 +431,9 @@ export function SettingsPage() {
       {message ? <div className="banner info">{message}</div> : null}
 
       <section className="panel">
-        <p className="eyebrow">{isPersonalWorkspace ? "Personal workspace" : "Company workspace"}</p>
-        <h3>{me?.organizationName ?? (isPersonalWorkspace ? "No personal workspace" : "No company")}</h3>
-        <p className="muted">
-          Signed in as {me?.email ?? "unknown"} · Role: {me?.role ?? "none"}
+        <p className="eyebrow">{isPersonalWorkspace ? t("Personal workspace") : t("Company workspace")}</p>
+        <h3>{me?.organizationName ?? (isPersonalWorkspace ? t("No personal workspace") : t("No company"))}</h3>
+        <p className="muted">{t("Signed in as")}{" "}{me?.email ?? "unknown"}{" "}{t("· Role:")}{" "}{me?.role ?? "none"}
           {me?.isSuperAdmin ? " · Super Admin" : ""}
           {isPersonalWorkspace ? " · Visible only to you" : ""}
         </p>
@@ -440,13 +441,13 @@ export function SettingsPage() {
 
       {isAdmin && isPersonalWorkspace ? (
         <section className="panel" style={{ marginTop: 15 }}>
-          <p className="eyebrow">Personal contacts</p>
-          <h3>Connected accounts</h3>
+          <p className="eyebrow">{t("Personal contacts")}</p>
+          <h3>{t("Connected accounts")}</h3>
           <p className="muted">Import saved contacts from Google or iCloud and keep them refreshed in this personal workspace. Sync is inbound only; Loop never changes contacts at the provider.</p>
           {contactConnections.length ? (
             <div className="table-wrap" style={{ marginBottom: 16 }}>
               <table>
-                <thead><tr><th>Provider</th><th>Account</th><th>Status</th><th>Last synced</th><th>Actions</th></tr></thead>
+                <thead><tr><th>{t("Provider")}</th><th>{t("Account")}</th><th>{t("Status")}</th><th>{t("Last synced")}</th><th>{t("Actions")}</th></tr></thead>
                 <tbody>
                   {contactConnections.map((connection) => (
                     <tr key={connection.id}>
@@ -454,15 +455,15 @@ export function SettingsPage() {
                       <td>{connection.accountLabel}</td>
                       <td>
                         {connection.status.replaceAll("_", " ")}
-                        {contactPreviews[connection.id] ? <div className="muted">{contactPreviews[connection.id].count} contacts ready to review</div> : null}
-                        {contactConflicts[connection.id]?.length ? <div className="muted">{contactConflicts[connection.id].length} need review</div> : null}
+                        {contactPreviews[connection.id] ? <div className="muted">{contactPreviews[connection.id].count}{" "}{t("contacts ready to review")}</div> : null}
+                        {contactConflicts[connection.id]?.length ? <div className="muted">{contactConflicts[connection.id].length}{" "}{t("need review")}</div> : null}
                         {connection.lastErrorMessage ? <div className="muted">{connection.lastErrorMessage}</div> : null}
                       </td>
-                      <td>{connection.lastSuccessAt ? new Date(connection.lastSuccessAt).toLocaleString() : "Not yet"}</td>
+                      <td>{connection.lastSuccessAt ? new Date(connection.lastSuccessAt).toLocaleString() : t("Not yet")}</td>
                       <td className="row-actions">
-                        {connection.status === "preview_ready" ? <button className="primary" type="button" disabled={busy} onClick={() => void runContactImport(connection)}>Import contacts</button> : null}
-                        {connection.status === "connected" || connection.status === "error" ? <button className="secondary" type="button" disabled={busy} onClick={() => void syncContacts(connection)}>Sync now</button> : null}
-                        <button className="secondary" type="button" disabled={busy} onClick={() => void disconnectContacts(connection)}>Disconnect</button>
+                        {connection.status === "preview_ready" ? <button className="primary" type="button" disabled={busy} onClick={() => void runContactImport(connection)}>{t("Import contacts")}</button> : null}
+                        {connection.status === "connected" || connection.status === "error" ? <button className="secondary" type="button" disabled={busy} onClick={() => void syncContacts(connection)}>{t("Sync now")}</button> : null}
+                        <button className="secondary" type="button" disabled={busy} onClick={() => void disconnectContacts(connection)}>{t("Disconnect")}</button>
                       </td>
                     </tr>
                   ))}
@@ -475,15 +476,15 @@ export function SettingsPage() {
                 return (
                   <div key={`${connection.id}-review`} style={{ padding: 12 }}>
                     {preview ? <>
-                      <h4>Import preview · {connection.accountLabel}</h4>
-                      <p className="muted">Showing {Math.min(preview.sample.length, preview.count)} of {preview.count}. Check the account before importing.</p>
-                      <ul>{preview.sample.slice(0, 8).map((person) => <li key={person.id}>{person.displayName || [person.firstName, person.lastName].filter(Boolean).join(" ") || person.emails?.[0]?.value || person.phones?.[0]?.value || "Unnamed contact"}</li>)}</ul>
+                      <h4>{t("Import preview ·")}{" "}{connection.accountLabel}</h4>
+                      <p className="muted">{t("Showing")}{" "}{Math.min(preview.sample.length, preview.count)}{" "}{t("of")}{" "}{preview.count}. Check the account before importing.</p>
+                      <ul>{preview.sample.slice(0, 8).map((person) => <li key={person.id}>{person.displayName || [person.firstName, person.lastName].filter(Boolean).join(" ") || person.emails?.[0]?.value || person.phones?.[0]?.value || t("Unnamed contact")}</li>)}</ul>
                     </> : null}
                     {conflicts.length ? <>
-                      <h4>Contacts needing review · {connection.accountLabel}</h4>
+                      <h4>{t("Contacts needing review ·")}{" "}{connection.accountLabel}</h4>
                       {conflicts.map((conflict) => {
                         const label = conflict.source.displayName || [conflict.source.firstName, conflict.source.lastName].filter(Boolean).join(" ") || conflict.source.emails?.[0]?.value || conflict.source.phones?.[0]?.value || "Unnamed contact";
-                        return <div className="form-row" key={conflict.id} style={{ alignItems: "center", marginBottom: 8 }}><span style={{ flex: 1 }}>{label}</span><button className="secondary" type="button" disabled={busy} onClick={() => void resolveContactConflict(connection, conflict, "create")}>Create separate</button><button className="secondary" type="button" disabled={busy} onClick={() => void resolveContactConflict(connection, conflict, "ignore")}>Ignore</button></div>;
+                        return <div className="form-row" key={conflict.id} style={{ alignItems: "center", marginBottom: 8 }}><span style={{ flex: 1 }}>{label}</span><button className="secondary" type="button" disabled={busy} onClick={() => void resolveContactConflict(connection, conflict, "create")}>Create separate</button><button className="secondary" type="button" disabled={busy} onClick={() => void resolveContactConflict(connection, conflict, "ignore")}>{t("Ignore")}</button></div>;
                       })}
                     </> : null}
                   </div>
@@ -493,18 +494,18 @@ export function SettingsPage() {
           ) : <p className="muted">No contact accounts connected.</p>}
           {!contactConnections.some((connection) => connection.provider === "google") ? (
             <div className="form-row" style={{ marginBottom: 16 }}>
-              <button className="primary" type="button" disabled={busy} onClick={() => void connectGoogleContacts()}>Connect Google Contacts</button>
+              <button className="primary" type="button" disabled={busy} onClick={() => void connectGoogleContacts()}>{t("Connect Google Contacts")}</button>
             </div>
           ) : null}
           {!contactConnections.some((connection) => connection.provider === "icloud") ? (
             <form className="stack-form" style={{ boxShadow: "none", border: 0, padding: 0 }} onSubmit={connectIcloudContacts}>
-              <h4>Connect iCloud Contacts</h4>
-              <p className="muted">Use your Apple Account email and an app-specific password. Never enter your normal Apple Account password. <a href="https://support.apple.com/en-us/102654" target="_blank" rel="noreferrer">Create an app-specific password</a>.</p>
+              <h4>{t("Connect iCloud Contacts")}</h4>
+              <p className="muted">Use your Apple Account email and an app-specific password. Never enter your normal Apple Account password. <a href="https://support.apple.com/en-us/102654" target="_blank" rel="noreferrer">{t("Create an app-specific password")}</a>.</p>
               <div className="form-row">
-                <label style={{ flex: 1 }}>Apple Account email<input type="email" value={icloudAccount} onChange={(event) => setIcloudAccount(event.target.value)} required /></label>
-                <label style={{ flex: 1 }}>App-specific password<input type="password" autoComplete="new-password" value={icloudPassword} onChange={(event) => setIcloudPassword(event.target.value)} required /></label>
+                <label style={{ flex: 1 }}>{t("Apple Account email")}<input type="email" value={icloudAccount} onChange={(event) => setIcloudAccount(event.target.value)} required /></label>
+                <label style={{ flex: 1 }}>{t("App-specific password")}<input type="password" autoComplete="new-password" value={icloudPassword} onChange={(event) => setIcloudPassword(event.target.value)} required /></label>
               </div>
-              <div className="form-row"><button className="primary" type="submit" disabled={busy}>{busy ? "Connecting…" : "Connect iCloud Contacts"}</button></div>
+              <div className="form-row"><button className="primary" type="submit" disabled={busy}>{busy ? t("Connecting…") : t("Connect iCloud Contacts")}</button></div>
             </form>
           ) : null}
         </section>
@@ -512,35 +513,35 @@ export function SettingsPage() {
 
       {isAdmin ? (
         <section className="panel" style={{ marginTop: 15 }}>
-          <p className="eyebrow">Integration</p><h3>Web Visitors module</h3>
+          <p className="eyebrow">{t("Integration")}</p><h3>{t("Web Visitors module")}</h3>
           <p className="muted">Identify website visitors and record each unique visit on the matched contact, or on the company when no contact is safely resolved. LinkedIn identifiers are matched only when the provider supplies them; Loop does not scrape LinkedIn.</p>
           <form className="stack-form" style={{ boxShadow: "none", border: 0, padding: 0 }} onSubmit={saveWebVisitors}>
-            <label>Provider script ID<input value={webVisitorScriptId} onChange={(event) => setWebVisitorScriptId(event.target.value)} pattern="[A-Za-z0-9]+" autoComplete="off" spellCheck={false} placeholder="Paste the script ID from your provider's install snippet" /></label>
-            <label><input type="checkbox" checked={webVisitorEnabled} onChange={(event) => setWebVisitorEnabled(event.target.checked)} /> Enable Web Visitors ingestion</label>
-            <label><input type="checkbox" checked={webVisitorCreateCompanies} onChange={(event) => setWebVisitorCreateCompanies(event.target.checked)} /> Create companies for valid unmatched domains</label>
-            <label><input type="checkbox" checked={webVisitorCreateContacts} onChange={(event) => setWebVisitorCreateContacts(event.target.checked)} /> Create contacts only when a valid business email is supplied</label>
-            <div className="form-row"><button className="primary" type="submit" disabled={busy}>{busy ? "Saving…" : "Save organization settings"}</button></div>
+            <label>{t("Provider script ID")}<input value={webVisitorScriptId} onChange={(event) => setWebVisitorScriptId(event.target.value)} pattern="[A-Za-z0-9]+" autoComplete="off" spellCheck={false} placeholder={t("Paste the script ID from your provider's install snippet")} /></label>
+            <label><input type="checkbox" checked={webVisitorEnabled} onChange={(event) => setWebVisitorEnabled(event.target.checked)} />{" "}{t("Enable Web Visitors ingestion")}</label>
+            <label><input type="checkbox" checked={webVisitorCreateCompanies} onChange={(event) => setWebVisitorCreateCompanies(event.target.checked)} />{" "}{t("Create companies for valid unmatched domains")}</label>
+            <label><input type="checkbox" checked={webVisitorCreateContacts} onChange={(event) => setWebVisitorCreateContacts(event.target.checked)} />{" "}{t("Create contacts only when a valid business email is supplied")}</label>
+            <div className="form-row"><button className="primary" type="submit" disabled={busy}>{busy ? t("Saving…") : t("Save organization settings")}</button></div>
           </form>
-          <div className="form-row" style={{ marginTop: 12 }}><button className="secondary" type="button" onClick={() => { setInstallationResult(null); setInstallationOpen(true); }}>Install on your website</button></div>
-          <p className="muted">Last webhook: {webVisitors?.lastWebhookAt ? new Date(webVisitors.lastWebhookAt).toLocaleString() : "Never"}</p>
+          <div className="form-row" style={{ marginTop: 12 }}><button className="secondary" type="button" onClick={() => { setInstallationResult(null); setInstallationOpen(true); }}>{t("Install on your website")}</button></div>
+          <p className="muted">{t("Last webhook:")}{" "}{webVisitors?.lastWebhookAt ? new Date(webVisitors.lastWebhookAt).toLocaleString() : t("Never")}</p>
         </section>
       ) : null}
 
       <section className="panel" style={{ marginTop: 15 }}>
         <div className="panel-heading">
           <div>
-            <p className="eyebrow">People</p>
-            <h3>{isPersonalWorkspace ? "Owner" : "Members"}</h3>
+            <p className="eyebrow">{t("People")}</p>
+            <h3>{isPersonalWorkspace ? t("Owner") : t("Members")}</h3>
           </div>
         </div>
         <div className="table-wrap">
           <table>
             <thead>
               <tr>
-                <th>Name</th>
-                <th>Email</th>
-                <th>Role</th>
-                {isAdmin && !isPersonalWorkspace ? <th>Actions</th> : null}
+                <th>{t("Name")}</th>
+                <th>{t("Email")}</th>
+                <th>{t("Role")}</th>
+                {isAdmin && !isPersonalWorkspace ? <th>{t("Actions")}</th> : null}
               </tr>
             </thead>
             <tbody>
@@ -550,19 +551,15 @@ export function SettingsPage() {
                   <td>{member.email ?? "—"}</td>
                   <td>
                     {isPersonalWorkspace
-                      ? "Owner"
-                      : member.role === "admin" ? "Company Admin" : "Member"}
+                      ? t("Owner")
+                      : member.role === "admin" ? t("Company Admin") : t("Member")}
                   </td>
                   {isAdmin && !isPersonalWorkspace ? (
                     <td className="row-actions">
                       {member.role !== "admin" ? (
-                        <button className="secondary" type="button" onClick={() => onRoleChange(member.id, "admin")}>
-                          Make admin
-                        </button>
+                        <button className="secondary" type="button" onClick={() => onRoleChange(member.id, "admin")}>{t("Make admin")}</button>
                       ) : (
-                        <button className="secondary" type="button" onClick={() => onRoleChange(member.id, "member")}>
-                          Make member
-                        </button>
+                        <button className="secondary" type="button" onClick={() => onRoleChange(member.id, "member")}>{t("Make member")}</button>
                       )}
                     </td>
                   ) : null}
@@ -574,16 +571,14 @@ export function SettingsPage() {
       </section>
 
       <section className="panel" style={{ marginTop: 15 }}>
-        <p className="eyebrow">Email tracking</p>
-        <h3>Personal BCC address</h3>
+        <p className="eyebrow">{t("Email tracking")}</p>
+        <h3>{t("Personal BCC address")}</h3>
         <p className="muted">
           BCC this address on an email and Loop will match the recipients or sender to contacts and add the message to their timeline.
         </p>
         {trackingAddress ? (
           <div className="form-row" style={{ alignItems: "end" }}>
-            <label style={{ flex: 1 }}>
-              Tracking address
-              <input readOnly value={trackingAddress.address} />
+            <label style={{ flex: 1 }}>{t("Tracking address")}<input readOnly value={trackingAddress.address} />
             </label>
             <button
               className="secondary"
@@ -594,7 +589,7 @@ export function SettingsPage() {
                 window.setTimeout(() => setCopied(false), 1600);
               }}
             >
-              {copied ? "Copied" : "Copy address"}
+              {copied ? t("Copied") : t("Copy address")}
             </button>
           </div>
         ) : trackingResendRequired ? (
@@ -610,28 +605,28 @@ export function SettingsPage() {
 
       {isAdmin ? (
         <section className="panel" style={{ marginTop: 15 }}>
-          <p className="eyebrow">Email delivery</p>
-          <h3>Resend domains</h3>
+          <p className="eyebrow">{t("Email delivery")}</p>
+          <h3>{t("Resend domains")}</h3>
           <p className="muted">
             Connect verified Resend domains for this organization. Each domain uses its own API key.
-            BCC tracking and campaign sending use the <strong>default</strong> domain.
-            In Resend: verify the domain, enable <strong>Receiving</strong> (MX), paste the{" "}
-            <strong>exact</strong> webhook URL from this table (including <code>?domain=…</code>),
+            BCC tracking and campaign sending use the <strong>{t("default")}</strong> domain.
+            In Resend: verify the domain, enable <strong>{t("Receiving")}</strong> (MX), paste the{" "}
+            <strong>{t("exact")}</strong> webhook URL from this table (including <code>?domain=…</code>),
             subscribe to <code>email.received</code>, then save that webhook’s signing secret (<code>whsec_…</code>) here.
             Do not point Resend at the Loop homepage — a wrong URL or secret returns 401 and BCC emails never log.
-            Full checklist: <Link to="/help">Help → Email with Resend</Link>.
+            Full checklist: <Link to="/help">{t("Help → Email with Resend")}</Link>.
           </p>
           {resendDomains.length > 0 ? (
             <div className="table-wrap" style={{ marginBottom: 16 }}>
               <table>
                 <thead>
                   <tr>
-                    <th>Domain</th>
-                    <th>From</th>
-                    <th>Status</th>
-                    <th>Default</th>
-                    <th>Webhook URL</th>
-                    <th>Actions</th>
+                    <th>{t("Domain")}</th>
+                    <th>{t("From")}</th>
+                    <th>{t("Status")}</th>
+                    <th>{t("Default")}</th>
+                    <th>{t("Webhook URL")}</th>
+                    <th>{t("Actions")}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -640,7 +635,7 @@ export function SettingsPage() {
                       <td><strong>{domain.domain}</strong></td>
                       <td>{domain.fromName ? `${domain.fromName} <${domain.fromEmail}>` : domain.fromEmail}</td>
                       <td>{domain.verificationStatus}</td>
-                      <td>{domain.isDefault ? "Yes" : "—"}</td>
+                      <td>{domain.isDefault ? t("Yes") : "—"}</td>
                       <td>
                         <div style={{ display: "flex", flexDirection: "column", gap: 6, maxWidth: 360 }}>
                           <code style={{ fontSize: 12, overflowWrap: "anywhere" }}>
@@ -656,7 +651,7 @@ export function SettingsPage() {
                                 window.setTimeout(() => setCopiedWebhook(null), 1600);
                               }}
                             >
-                              {copiedWebhook === domain.id ? "Copied" : "Copy URL"}
+                              {copiedWebhook === domain.id ? t("Copied") : t("Copy URL")}
                             </button>
                           </div>
                           {domain.webhookSecretConfigured === false ? (
@@ -665,22 +660,22 @@ export function SettingsPage() {
                         </div>
                       </td>
                       <td className="row-actions">
-                        <button className="secondary" type="button" disabled={busy} onClick={() => startEditResendDomain(domain)}>Edit</button>
+                        <button className="secondary" type="button" disabled={busy} onClick={() => startEditResendDomain(domain)}>{t("Edit")}</button>
                         {!domain.isDefault ? (
                           <button className="secondary" type="button" disabled={busy} onClick={() => void makeDefaultResendDomain(domain.id)}>
-                            {busy ? "Updating…" : "Make default"}
+                            {busy ? t("Updating…") : t("Make default")}
                           </button>
                         ) : null}
                         {!domain.isDefault ? (
                           pendingDeleteResendId === domain.id ? (
                             <>
                               <button className="primary" type="button" disabled={busy} onClick={() => void deleteResendDomain(domain.id, domain.domain)}>
-                                {busy ? "Removing…" : "Confirm remove"}
+                                {busy ? t("Removing…") : t("Confirm remove")}
                               </button>
-                              <button className="secondary" type="button" disabled={busy} onClick={() => setPendingDeleteResendId(null)}>Cancel</button>
+                              <button className="secondary" type="button" disabled={busy} onClick={() => setPendingDeleteResendId(null)}>{t("Cancel")}</button>
                             </>
                           ) : (
-                            <button className="secondary" type="button" disabled={busy} onClick={() => setPendingDeleteResendId(domain.id)}>Remove</button>
+                            <button className="secondary" type="button" disabled={busy} onClick={() => setPendingDeleteResendId(domain.id)}>{t("Remove")}</button>
                           )
                         ) : null}
                       </td>
@@ -694,67 +689,55 @@ export function SettingsPage() {
           )}
           {editingResendId ? (
             <form className="stack-form" style={{ boxShadow: "none", border: "1px solid var(--border, #ddd)", padding: 16, marginBottom: 16 }} onSubmit={saveResendDomain}>
-              <h4 style={{ margin: 0 }}>Edit Resend domain</h4>
+              <h4 style={{ margin: 0 }}>{t("Edit Resend domain")}</h4>
               <p className="muted" style={{ marginTop: 8 }}>
                 Domain name cannot be changed. Leave API key or webhook secret blank to keep the current value.
               </p>
               <div className="form-row">
-                <label style={{ flex: 1 }}>
-                  From email
-                  <input type="email" value={editFromEmail} onChange={(e) => setEditFromEmail(e.target.value)} required />
+                <label style={{ flex: 1 }}>{t("From email")}<input type="email" value={editFromEmail} onChange={(e) => setEditFromEmail(e.target.value)} required />
                 </label>
-                <label style={{ flex: 1 }}>
-                  From name
-                  <input value={editFromName} onChange={(e) => setEditFromName(e.target.value)} placeholder="Twiniti Loop" />
+                <label style={{ flex: 1 }}>{t("From name")}<input value={editFromName} onChange={(e) => setEditFromName(e.target.value)} placeholder="Twiniti Loop" />
                 </label>
               </div>
               <div className="form-row">
-                <label style={{ flex: 1 }}>
-                  New Resend API key
-                  <input type="password" value={editApiKey} onChange={(e) => setEditApiKey(e.target.value)} placeholder="Leave blank to keep current" />
+                <label style={{ flex: 1 }}>{t("New Resend API key")}<input type="password" value={editApiKey} onChange={(e) => setEditApiKey(e.target.value)} placeholder={t("Leave blank to keep current")} />
                 </label>
-                <label style={{ flex: 1 }}>
-                  New webhook signing secret
-                  <input type="password" value={editWebhookSecret} onChange={(e) => setEditWebhookSecret(e.target.value)} placeholder="Leave blank to keep current" />
+                <label style={{ flex: 1 }}>{t("New webhook signing secret")}<input type="password" value={editWebhookSecret} onChange={(e) => setEditWebhookSecret(e.target.value)} placeholder={t("Leave blank to keep current")} />
                 </label>
               </div>
               <div className="form-row">
-                <button className="primary" type="submit" disabled={busy}>{busy ? "Saving…" : "Save changes"}</button>
-                <button className="secondary" type="button" onClick={cancelEditResendDomain}>Cancel</button>
+                <button className="primary" type="submit" disabled={busy}>{busy ? t("Saving…") : t("Save changes")}</button>
+                <button className="secondary" type="button" onClick={cancelEditResendDomain}>{t("Cancel")}</button>
               </div>
             </form>
           ) : null}
-          <h4 style={{ marginBottom: 8 }}>Add Resend domain</h4>
+          <h4 style={{ marginBottom: 8 }}>{t("Add Resend domain")}</h4>
           <form className="stack-form" style={{ boxShadow: "none", border: 0, padding: 0 }} onSubmit={addResendDomain}>
             <div className="form-row">
-              <label>Domain<input value={resendDomain} onChange={(e) => setResendDomain(e.target.value)} placeholder="mail.example.com" required /></label>
-              <label>Resend API key<input type="password" value={resendApiKey} onChange={(e) => setResendApiKey(e.target.value)} placeholder="re_…" required /></label>
+              <label>{t("Domain")}<input value={resendDomain} onChange={(e) => setResendDomain(e.target.value)} placeholder="mail.example.com" required /></label>
+              <label>{t("Resend API key")}<input type="password" value={resendApiKey} onChange={(e) => setResendApiKey(e.target.value)} placeholder="re_…" required /></label>
             </div>
             <div className="form-row">
-              <label>From email<input type="email" value={resendFromEmail} onChange={(e) => setResendFromEmail(e.target.value)} placeholder="hello@mail.example.com" required /></label>
-              <label>From name<input value={resendFromName} onChange={(e) => setResendFromName(e.target.value)} placeholder="Twiniti Loop" /></label>
+              <label>{t("From email")}<input type="email" value={resendFromEmail} onChange={(e) => setResendFromEmail(e.target.value)} placeholder="hello@mail.example.com" required /></label>
+              <label>{t("From name")}<input value={resendFromName} onChange={(e) => setResendFromName(e.target.value)} placeholder="Twiniti Loop" /></label>
             </div>
-            <label>Webhook signing secret<input type="password" value={resendWebhookSecret} onChange={(e) => setResendWebhookSecret(e.target.value)} placeholder="whsec_…" /></label>
+            <label>{t("Webhook signing secret")}<input type="password" value={resendWebhookSecret} onChange={(e) => setResendWebhookSecret(e.target.value)} placeholder="whsec_…" /></label>
             {resendDomains.length > 0 ? (
               <label style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                <input type="checkbox" checked={addResendAsDefault} onChange={(e) => setAddResendAsDefault(e.target.checked)} />
-                Make this the default domain
-              </label>
+                <input type="checkbox" checked={addResendAsDefault} onChange={(e) => setAddResendAsDefault(e.target.checked)} />{t("Make this the default domain")}</label>
             ) : null}
-            <button className="primary" type="submit" disabled={busy}>{busy ? "Connecting…" : "Add Resend domain"}</button>
+            <button className="primary" type="submit" disabled={busy}>{busy ? t("Connecting…") : t("Add Resend domain")}</button>
           </form>
         </section>
       ) : null}
 
       {isAdmin && !isPersonalWorkspace ? (
         <section className="panel" style={{ marginTop: 15 }}>
-          <p className="eyebrow">Invites</p>
-          <h3>Invite by email</h3>
+          <p className="eyebrow">{t("Invites")}</p>
+          <h3>{t("Invite by email")}</h3>
           <form className="stack-form" style={{ boxShadow: "none", border: 0, padding: 0 }} onSubmit={onInvite}>
             <div className="form-row">
-              <label>
-                Email
-                <input
+              <label>{t("Email")}<input
                   type="email"
                   value={inviteEmail}
                   onChange={(e) => setInviteEmail(e.target.value)}
@@ -762,16 +745,14 @@ export function SettingsPage() {
                   placeholder="colleague@company.com"
                 />
               </label>
-              <label>
-                Role
-                <select value={inviteRole} onChange={(e) => setInviteRole(e.target.value as "admin" | "member")}>
-                  <option value="member">Member</option>
-                  <option value="admin">Company Admin</option>
+              <label>{t("Role")}<select value={inviteRole} onChange={(e) => setInviteRole(e.target.value as "admin" | "member")}>
+                  <option value="member">{t("Member")}</option>
+                  <option value="admin">{t("Company Admin")}</option>
                 </select>
               </label>
             </div>
             <button className="primary" type="submit" disabled={busy}>
-              {busy ? "Sending…" : "Send invite"}
+              {busy ? t("Sending…") : t("Send invite")}
             </button>
           </form>
           {invitations.length > 0 ? (
@@ -779,9 +760,9 @@ export function SettingsPage() {
               <table>
                 <thead>
                   <tr>
-                    <th>Email</th>
-                    <th>Role</th>
-                    <th>Expires</th>
+                    <th>{t("Email")}</th>
+                    <th>{t("Role")}</th>
+                    <th>{t("Expires")}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -802,17 +783,17 @@ export function SettingsPage() {
       ) : null}
       {isAdmin && isPersonalWorkspace ? (
         <section className="panel" style={{ marginTop: 15 }}>
-          <p className="eyebrow">Invites</p>
-          <h3>Solo workspace</h3>
+          <p className="eyebrow">{t("Invites")}</p>
+          <h3>{t("Solo workspace")}</h3>
           <p className="muted">
             Personal workspaces do not support inviting other members.{" "}
-            <Link to="/accept-invite">Accept a company invitation</Link> to add an organization workspace alongside this one.
+            <Link to="/accept-invite">{t("Accept a company invitation")}</Link> to add an organization workspace alongside this one.
           </p>
         </section>
       ) : null}
 
       <section className="panel warm" style={{ marginTop: 15 }}>
-        <p className="eyebrow">Authentication</p>
+        <p className="eyebrow">{t("Authentication")}</p>
         <h3>Hexclave hosted sign-in</h3>
         <p>
           {authConfigured
@@ -825,43 +806,43 @@ export function SettingsPage() {
         <div className="side-card-backdrop" onMouseDown={(event) => { if (event.currentTarget === event.target) setInstallationOpen(false); }}>
           <aside className="side-card" role="dialog" aria-modal="true" aria-labelledby="web-visitor-install-title">
             <div className="side-card-header">
-              <div><p className="eyebrow">Web Visitors module</p><h2 id="web-visitor-install-title">Install Web Visitors</h2></div>
-              <button className="secondary" type="button" aria-label="Close installation instructions" onClick={() => setInstallationOpen(false)}>Close</button>
+              <div><p className="eyebrow">{t("Web Visitors module")}</p><h2 id="web-visitor-install-title">{t("Install Web Visitors")}</h2></div>
+              <button className="secondary" type="button" aria-label={t("Close installation instructions")} onClick={() => setInstallationOpen(false)}>{t("Close")}</button>
             </div>
             <div className="side-card-body">
               {error ? <p className="banner error" role="alert">{error}</p> : null}
               {message ? <p className="banner info" role="status">{message}</p> : null}
               <section className="wv-setup-step">
-                <h3>1. Generate webhook</h3>
+                <h3>{t("1. Generate webhook")}</h3>
                 <p>Your webhook is saved for this organization. You can return and copy it at any time.</p>
                 {webVisitorToken ? <>
-                  <label>Saved webhook URL<input readOnly value={`${API_BASE || window.location.origin}/api/v1/webhooks/web-visitors/${webVisitorToken}`} /></label>
-                  <button className="secondary" type="button" onClick={() => void navigator.clipboard.writeText(`${API_BASE || window.location.origin}/api/v1/webhooks/web-visitors/${webVisitorToken}`).then(() => setWebhookCopied(true)).catch(() => setError("Could not copy. Select the webhook URL and copy it manually."))}>{webhookCopied ? "Copied" : "Copy webhook URL"}</button>
-                </> : !webVisitors?.configured ? <form onSubmit={saveWebVisitors}><button className="primary" disabled={busy}>Generate and save webhook</button></form> : <p>Your earlier webhook was stored as a one-way hash. Rotate it once to save a URL you can retrieve here.</p>}
-                {webVisitors?.configured ? <button className="secondary" type="button" disabled={busy} onClick={() => setConfirmWebhookRotation(true)}>Rotate webhook</button> : null}
-                {confirmWebhookRotation ? <div role="alert"><p>Rotation replaces the current webhook immediately. Update your sender with the new URL. Your script ID and website code stay the same.</p><button className="primary" type="button" disabled={busy} onClick={() => void rotateWebVisitorToken()}>Rotate and save</button><button className="secondary" type="button" onClick={() => setConfirmWebhookRotation(false)}>Cancel</button></div> : null}
+                  <label>{t("Saved webhook URL")}<input readOnly value={`${API_BASE || window.location.origin}/api/v1/webhooks/web-visitors/${webVisitorToken}`} /></label>
+                  <button className="secondary" type="button" onClick={() => void navigator.clipboard.writeText(`${API_BASE || window.location.origin}/api/v1/webhooks/web-visitors/${webVisitorToken}`).then(() => setWebhookCopied(true)).catch(() => setError("Could not copy. Select the webhook URL and copy it manually."))}>{webhookCopied ? t("Copied") : t("Copy webhook URL")}</button>
+                </> : !webVisitors?.configured ? <form onSubmit={saveWebVisitors}><button className="primary" disabled={busy}>{t("Generate and save webhook")}</button></form> : <p>Your earlier webhook was stored as a one-way hash. Rotate it once to save a URL you can retrieve here.</p>}
+                {webVisitors?.configured ? <button className="secondary" type="button" disabled={busy} onClick={() => setConfirmWebhookRotation(true)}>{t("Rotate webhook")}</button> : null}
+                {confirmWebhookRotation ? <div role="alert"><p>Rotation replaces the current webhook immediately. Update your sender with the new URL. Your script ID and website code stay the same.</p><button className="primary" type="button" disabled={busy} onClick={() => void rotateWebVisitorToken()}>{t("Rotate and save")}</button><button className="secondary" type="button" onClick={() => setConfirmWebhookRotation(false)}>{t("Cancel")}</button></div> : null}
               </section>
               <section className="wv-setup-step">
-              <h3>2. Install on website</h3>
+              <h3>{t("2. Install on website")}</h3>
               <form className="stack-form" style={{ boxShadow: "none", border: 0, padding: 0 }} onSubmit={saveWebVisitors}>
-                <label>Provider script ID<input value={webVisitorScriptId} onChange={(event) => setWebVisitorScriptId(event.target.value)} pattern="[A-Za-z0-9]+" autoComplete="off" spellCheck={false} placeholder="Paste the script ID from your provider's install snippet" /></label>
+                <label>{t("Provider script ID")}<input value={webVisitorScriptId} onChange={(event) => setWebVisitorScriptId(event.target.value)} pattern="[A-Za-z0-9]+" autoComplete="off" spellCheck={false} placeholder={t("Paste the script ID from your provider's install snippet")} /></label>
                 <p className="muted">Copy the script ID from the install snippet in your Web Visitors provider account. Loop does not create it, and it is not your webhook.</p>
-                <button className="secondary" type="submit" disabled={busy}>Save script ID</button>
+                <button className="secondary" type="submit" disabled={busy}>{t("Save script ID")}</button>
               </form>
               <p>Add this code to the global template for every public page you want to track. Place it after your consent controls and before the closing <code>&lt;/body&gt;</code> tag, or in your site's global head if that is how scripts are managed.</p>
               </section>
               <section className="wv-setup-step">
-              <div className="install-code-heading"><h3>3. Your generated code</h3><button className="secondary" type="button" disabled={!webVisitors?.loaderSnippet} onClick={() => void copyWebVisitorLoader()}>{loaderCopied ? "Copied" : "Copy code"}</button></div>
+              <div className="install-code-heading"><h3>{t("3. Your generated code")}</h3><button className="secondary" type="button" disabled={!webVisitors?.loaderSnippet} onClick={() => void copyWebVisitorLoader()}>{loaderCopied ? t("Copied") : t("Copy code")}</button></div>
               <pre className="install-code"><code>{webVisitors?.loaderSnippet ?? "Your installation code appears here after you save the provider's script ID."}</code></pre>
               <ol className="install-steps"><li>Paste the code into your website template.</li><li>Publish the website and clear any site or CDN cache.</li><li>Enter a public page URL below and run the validation test.</li></ol>
               </section>
               <section className="wv-setup-step">
-              <h3>4. Validate website</h3>
+              <h3>{t("4. Validate website")}</h3>
               <form className="stack-form install-validation" onSubmit={validateInstallation}>
-                <label>Public website URL<input type="url" value={installationUrl} onChange={(event) => { setInstallationUrl(event.target.value); setInstallationResult(null); }} placeholder="https://www.example.com/" required /></label>
-                <button className="primary" type="submit" disabled={installationBusy}>{installationBusy ? "Checking…" : "Validate installation"}</button>
+                <label>{t("Public website URL")}<input type="url" value={installationUrl} onChange={(event) => { setInstallationUrl(event.target.value); setInstallationResult(null); }} placeholder="https://www.example.com/" required /></label>
+                <button className="primary" type="submit" disabled={installationBusy}>{installationBusy ? t("Checking…") : t("Validate installation")}</button>
               </form>
-              {installationResult ? <div className={`installation-result ${installationResult.status === "installed" ? "success" : "warning"}`} role="status"><strong>{installationResult.status === "installed" ? "Installation verified" : "Installation not verified"}</strong><p>{installationResult.message}</p></div> : null}
+              {installationResult ? <div className={`installation-result ${installationResult.status === "installed" ? "success" : "warning"}`} role="status"><strong>{installationResult.status === "installed" ? t("Installation verified") : t("Installation not verified")}</strong><p>{installationResult.message}</p></div> : null}
               <p className="muted">Validation checks the published HTML for this organization's loader and confirms the provider serves a script for the saved script ID. It does not execute page scripts or submit a test visitor.</p>
               </section>
             </div>

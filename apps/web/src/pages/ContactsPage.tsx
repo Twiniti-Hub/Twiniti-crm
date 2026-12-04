@@ -1,3 +1,4 @@
+import { translateLabel as t, useLanguage } from "../lib/i18n";
 import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import { BoardSearchBar, KanbanBoard } from "../components/KanbanBoard";
@@ -122,9 +123,9 @@ function renderPropertyInput(
   if (field.dataType === "boolean") {
     return (
       <select value={value} onChange={(e) => onChange(e.target.value)}>
-        <option value="">Not set</option>
-        <option value="true">True</option>
-        <option value="false">False</option>
+        <option value="">{t("Not set")}</option>
+        <option value="true">{t("True")}</option>
+        <option value="false">{t("False")}</option>
       </select>
     );
   }
@@ -132,7 +133,7 @@ function renderPropertyInput(
     return (
       <>
         <select value={value} onChange={(e) => onChange(e.target.value)}>
-          <option value="">Not set</option>
+          <option value="">{t("Not set")}</option>
           {field.options.map((option, index) => {
             const choice = typeof option === "string"
               ? { label: option, value: option }
@@ -173,6 +174,7 @@ function renderPropertyInput(
 }
 
 export function ContactsPage() {
+  useLanguage();
   const [searchParams, setSearchParams] = useSearchParams();
   const initialQuery = searchParams.get("q")?.trim() ?? "";
   const isListView = searchParams.get("view") === "list";
@@ -499,19 +501,15 @@ export function ContactsPage() {
       <header className="topbar topbar-wrap">
         <div>
           <p className="eyebrow">CRM</p>
-          <h1>Contacts</h1>
+          <h1>{t("Contacts")}</h1>
           <p className="muted page-intro">
             Kanban is the default board for lifecycle work. Switch to List when you need dense tabular browsing.
           </p>
         </div>
         <div className="topbar-actions">
-          <div className="view-toggle" role="group" aria-label="Contacts view">
-            <Link className={`secondary${!isListView ? " is-active" : ""}`} to="/contacts">
-              Kanban
-            </Link>
-            <Link className={`secondary${isListView ? " is-active" : ""}`} to="/contacts?view=list">
-              List
-            </Link>
+          <div className="view-toggle" role="group" aria-label={t("Contacts view")}>
+            <Link className={`secondary${!isListView ? " is-active" : ""}`} to="/contacts">{t("Kanban")}</Link>
+            <Link className={`secondary${isListView ? " is-active" : ""}`} to="/contacts?view=list">{t("List")}</Link>
           </div>
           <button
             className="primary"
@@ -521,9 +519,7 @@ export function ContactsPage() {
                 .catch((err) => setError(err instanceof Error ? err.message : "Failed to load properties"))
                 .finally(() => createDialogRef.current?.showModal());
             }}
-          >
-            New contact
-          </button>
+          >{t("New contact")}</button>
           <button
             className="secondary"
             type="button"
@@ -531,12 +527,8 @@ export function ContactsPage() {
               setShowPropertyManager(true);
               window.location.hash = "contact-property-manager";
             }}
-          >
-            Manage fields
-          </button>
-          <Link className="secondary" to="/import">
-            CSV import
-          </Link>
+          >{t("Manage fields")}</button>
+          <Link className="secondary" to="/import">{t("CSV import")}</Link>
         </div>
       </header>
       {error ? <div className="banner error">{error}</div> : null}
@@ -546,33 +538,21 @@ export function ContactsPage() {
         <form className="stack-form dialog-form" onSubmit={onCreate}>
           <div className="panel-heading">
             <div>
-              <p className="eyebrow">Create</p>
-              <h3>New contact</h3>
+              <p className="eyebrow">{t("Create")}</p>
+              <h3>{t("New contact")}</h3>
             </div>
-            <button className="secondary" type="button" onClick={() => createDialogRef.current?.close()}>
-              Close
-            </button>
+            <button className="secondary" type="button" onClick={() => createDialogRef.current?.close()}>{t("Close")}</button>
           </div>
           <div className="form-row">
-            <label>
-              Email
-              <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
+            <label>{t("Email")}<input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
             </label>
-            <label>
-              Phone
-              <input value={phone} onChange={(e) => setPhone(e.target.value)} />
+            <label>{t("Phone")}<input value={phone} onChange={(e) => setPhone(e.target.value)} />
             </label>
-            <label>
-              First name
-              <input value={firstName} onChange={(e) => setFirstName(e.target.value)} />
+            <label>{t("First name")}<input value={firstName} onChange={(e) => setFirstName(e.target.value)} />
             </label>
-            <label>
-              Last name
-              <input value={lastName} onChange={(e) => setLastName(e.target.value)} />
+            <label>{t("Last name")}<input value={lastName} onChange={(e) => setLastName(e.target.value)} />
             </label>
-            <label>
-              Lifecycle stage
-              <input value={lifecycleStage} onChange={(e) => setLifecycleStage(e.target.value)} placeholder="lead" />
+            <label>{t("Lifecycle stage")}<input value={lifecycleStage} onChange={(e) => setLifecycleStage(e.target.value)} placeholder="lead" />
             </label>
           </div>
 
@@ -580,8 +560,8 @@ export function ContactsPage() {
             <section className="property-section">
               <div className="panel-heading">
                 <div>
-                  <p className="eyebrow">Custom fields</p>
-                  <h3>Selected properties for quick entry</h3>
+                  <p className="eyebrow">{t("Custom fields")}</p>
+                  <h3>{t("Selected properties for quick entry")}</h3>
                 </div>
                 {createFields.length > 4 ? (
                   <button
@@ -589,7 +569,7 @@ export function ContactsPage() {
                     type="button"
                     onClick={() => setShowAllCreateFields((current) => !current)}
                   >
-                    {showAllCreateFields ? "Show fewer" : `Show all ${createFields.length}`}
+                    {showAllCreateFields ? t("Show fewer") : `Show all ${createFields.length}`}
                   </button>
                 ) : null}
               </div>
@@ -619,7 +599,7 @@ export function ContactsPage() {
           )}
 
           <button className="primary" type="submit" disabled={busy}>
-            {busy ? "Creating…" : "Create contact"}
+            {busy ? t("Creating…") : t("Create contact")}
           </button>
         </form>
       </dialog>
@@ -658,11 +638,9 @@ export function ContactsPage() {
       ) : null}
 
       {isListView ? <div className="table-wrap">
-        {listLoading ? <div className="banner info">Loading contacts…</div> : null}
+        {listLoading ? <div className="banner info">{t("Loading contacts…")}</div> : null}
         <div className="topbar topbar-wrap">
-          <label className="filter-field">
-            Filter by contact or company
-            <div onKeyDown={(e) => {
+          <label className="filter-field">{t("Filter by contact or company")}<div onKeyDown={(e) => {
                 if (e.key === "Enter") {
                   e.preventDefault();
                   setPage(1);
@@ -671,13 +649,11 @@ export function ContactsPage() {
                   syncQueryParam(nextQuery);
                 }
               }}>
-              <CanvasSurface><SearchField value={searchInput} onValueChange={setSearchInput} shortcut={null} ariaLabel="Search by name, email, phone, or company" placeholder="Search by name, email, phone, or company" /></CanvasSurface>
+              <CanvasSurface><SearchField value={searchInput} onValueChange={setSearchInput} shortcut={null} ariaLabel={t("Search by name, email, phone, or company")} placeholder={t("Search by name, email, phone, or company")} /></CanvasSurface>
             </div>
           </label>
           <div className="toolbar-actions">
-            <div className="muted">
-              Showing {contacts.length ? `${(page - 1) * pageSize + 1}-${(page - 1) * pageSize + contacts.length}` : "0"} of {meta?.total ?? contacts.length} contacts
-            </div>
+            <div className="muted">{t("Showing")}{" "}{contacts.length ? `${(page - 1) * pageSize + 1}-${(page - 1) * pageSize + contacts.length}` : "0"}{" "}{t("of")}{" "}{meta?.total ?? contacts.length}{" "}{t("contacts")}</div>
             <button
               className="secondary"
               type="button"
@@ -687,12 +663,8 @@ export function ContactsPage() {
                 setSearchQuery(nextQuery);
                 syncQueryParam(nextQuery);
               }}
-            >
-              Apply filter
-            </button>
-            <label className="compact-field">
-              Per page
-              <select
+            >{t("Apply filter")}</button>
+            <label className="compact-field">{t("Per page")}<select
                 value={pageSize}
                 onChange={(e) => {
                   const nextSize = Number(e.target.value) as (typeof PAGE_SIZE_OPTIONS)[number];
@@ -717,13 +689,11 @@ export function ContactsPage() {
                 setPage(1);
                 syncQueryParam("");
               }}
-            >
-              Clear
-            </button>
+            >{t("Clear")}</button>
           </div>
         </div>
         <CrmRecordTable key={`${page}-${pageSize}-${searchQuery}`} loading={listLoading} error={listError}
-          columns={[{ key: "email", label: "Email / contact" }, { key: "phone", label: "Phone" }, { key: "name", label: "Name" }, { key: "lifecycle", label: "Lifecycle" }, ...listColumns.map((col) => ({ key: `custom-${col.internalName}`, label: col.label }))]}
+          columns={[{ key: "email", label: t("Email / contact") }, { key: "phone", label: t("Phone") }, { key: "name", label: t("Name") }, { key: "lifecycle", label: t("Lifecycle") }, ...listColumns.map((col) => ({ key: `custom-${col.internalName}`, label: col.label }))]}
           rows={contacts.map((contact) => ({
             id: contact.id, href: `/contacts/${contact.id}`,
             title: [contact.firstName, contact.lastName].filter(Boolean).join(" ") || contact.email || contact.phone || "Unnamed contact",
@@ -731,24 +701,19 @@ export function ContactsPage() {
             phone: contact.phone ?? "—", name: [contact.firstName, contact.lastName].filter(Boolean).join(" ") || "—", lifecycle: contact.lifecycleStage ?? "—",
             ...Object.fromEntries(listColumns.map((col) => [`custom-${col.internalName}`, String(contact.properties?.[col.internalName] ?? "—")])),
           }))}
-          emptyTitle={searchQuery ? "No matching contacts" : "No contacts yet"}
+          emptyTitle={searchQuery ? t("No matching contacts") : t("No contacts yet")}
           emptyDescription={searchQuery ? `No contacts match "${searchQuery}". Try another search or clear the filter.` : "Create a contact or import a CSV file to get started."}
         />
         <div className="topbar">
-          <button className="secondary" type="button" disabled={page <= 1} onClick={() => setPage((current) => Math.max(1, current - 1))}>
-            Previous
-          </button>
-          <div className="muted">
-            Page {meta?.page ?? page} of {meta?.pageCount ?? 1}
+          <button className="secondary" type="button" disabled={page <= 1} onClick={() => setPage((current) => Math.max(1, current - 1))}>{t("Previous")}</button>
+          <div className="muted">{t("Page")}{" "}{meta?.page ?? page}{" "}{t("of")}{" "}{meta?.pageCount ?? 1}
           </div>
           <button
             className="secondary"
             type="button"
             disabled={meta ? page >= meta.pageCount : contacts.length < pageSize}
             onClick={() => setPage((current) => current + 1)}
-          >
-            Next
-          </button>
+          >{t("Next")}</button>
         </div>
       </div> : null}
 
@@ -756,24 +721,20 @@ export function ContactsPage() {
       <section id="contact-property-manager" className="panel" style={{ marginTop: 18 }}>
         <div className="panel-heading">
           <div>
-            <p className="eyebrow">Property manager</p>
-            <h3>Refine contact field definitions</h3>
+            <p className="eyebrow">{t("Property manager")}</p>
+            <h3>{t("Refine contact field definitions")}</h3>
           </div>
-          <button className="secondary" type="button" onClick={() => setShowPropertyManager(false)}>
-            Hide
-          </button>
+          <button className="secondary" type="button" onClick={() => setShowPropertyManager(false)}>{t("Hide")}</button>
         </div>
         <p className="muted" style={{ marginTop: 0 }}>
           Edit labels, groups, field types, and archive stale fields without touching contact records.
         </p>
         <div className="manager-layout">
           <div className="manager-list">
-            <label>
-              Find a field
-              <input
+            <label>{t("Find a field")}<input
                 value={propertySearch}
                 onChange={(e) => setPropertySearch(e.target.value)}
-                placeholder="Search label, internal name, or group"
+                placeholder={t("Search label, internal name, or group")}
               />
             </label>
             <div className="property-list">
@@ -805,39 +766,31 @@ export function ContactsPage() {
             <form className="stack-form inset-form" onSubmit={onCreateProperty}>
               <div className="panel-heading">
                 <div>
-                  <p className="eyebrow">Add field</p>
-                  <h3>New custom property</h3>
+                  <p className="eyebrow">{t("Add field")}</p>
+                  <h3>{t("New custom property")}</h3>
                 </div>
               </div>
               <div className="form-row">
-                <label>
-                  Label
-                  <input
+                <label>{t("Label")}<input
                     value={newProperty.label}
                     onChange={(e) => setNewProperty((prev) => ({ ...prev, label: e.target.value }))}
                     required
                   />
                 </label>
-                <label>
-                  Internal name
-                  <input
+                <label>{t("Internal name")}<input
                     value={newProperty.internalName}
                     onChange={(e) => setNewProperty((prev) => ({ ...prev, internalName: e.target.value }))}
                     required
                     placeholder="favorite_product"
                   />
                 </label>
-                <label>
-                  Group
-                  <input
+                <label>{t("Group")}<input
                     value={newProperty.fieldGroup}
                     onChange={(e) => setNewProperty((prev) => ({ ...prev, fieldGroup: e.target.value }))}
-                    placeholder="Sales"
+                    placeholder={t("Sales")}
                   />
                 </label>
-                <label>
-                  Data type
-                  <select
+                <label>{t("Data type")}<select
                     value={newProperty.dataType}
                     onChange={(e) => setNewProperty((prev) => ({ ...prev, dataType: e.target.value }))}
                   >
@@ -849,9 +802,7 @@ export function ContactsPage() {
                   </select>
                 </label>
               </div>
-              <label>
-                Options
-                <input
+              <label>{t("Options")}<input
                   value={newProperty.optionsText}
                   onChange={(e) => setNewProperty((prev) => ({ ...prev, optionsText: e.target.value }))}
                   placeholder="One, Two, Three"
@@ -863,20 +814,16 @@ export function ContactsPage() {
                     type="checkbox"
                     checked={newProperty.searchable}
                     onChange={(e) => setNewProperty((prev) => ({ ...prev, searchable: e.target.checked }))}
-                  />
-                  Searchable
-                </label>
+                  />{t("Searchable")}</label>
                 <label className="checkbox-label">
                   <input
                     type="checkbox"
                     checked={newProperty.required}
                     onChange={(e) => setNewProperty((prev) => ({ ...prev, required: e.target.checked }))}
-                  />
-                  Required
-                </label>
+                  />{t("Required")}</label>
               </div>
               <button className="primary" type="submit" disabled={propertyBusy}>
-                {propertyBusy ? "Saving…" : "Create field"}
+                {propertyBusy ? t("Saving…") : t("Create field")}
               </button>
             </form>
 
@@ -884,30 +831,24 @@ export function ContactsPage() {
               <form className="stack-form inset-form" onSubmit={onSaveProperty}>
                 <div className="panel-heading">
                   <div>
-                    <p className="eyebrow">Edit field</p>
+                    <p className="eyebrow">{t("Edit field")}</p>
                     <h3>{selectedProperty.label}</h3>
                   </div>
                   <span className="property-code">{selectedProperty.internalName}</span>
                 </div>
                 <div className="form-row">
-                  <label>
-                    Label
-                    <input
+                  <label>{t("Label")}<input
                       value={propertyEditor.label}
                       onChange={(e) => setPropertyEditor((prev) => (prev ? { ...prev, label: e.target.value } : prev))}
                       required
                     />
                   </label>
-                  <label>
-                    Group
-                    <input
+                  <label>{t("Group")}<input
                       value={propertyEditor.fieldGroup}
                       onChange={(e) => setPropertyEditor((prev) => (prev ? { ...prev, fieldGroup: e.target.value } : prev))}
                     />
                   </label>
-                  <label>
-                    Data type
-                    <select
+                  <label>{t("Data type")}<select
                       value={propertyEditor.dataType}
                       onChange={(e) => setPropertyEditor((prev) => (prev ? { ...prev, dataType: e.target.value } : prev))}
                     >
@@ -919,9 +860,7 @@ export function ContactsPage() {
                     </select>
                   </label>
                 </div>
-                <label>
-                  Options
-                  <input
+                <label>{t("Options")}<input
                     value={propertyEditor.optionsText}
                     onChange={(e) => setPropertyEditor((prev) => (prev ? { ...prev, optionsText: e.target.value } : prev))}
                     placeholder="One, Two, Three"
@@ -933,38 +872,32 @@ export function ContactsPage() {
                       type="checkbox"
                       checked={propertyEditor.searchable}
                       onChange={(e) => setPropertyEditor((prev) => (prev ? { ...prev, searchable: e.target.checked } : prev))}
-                    />
-                    Searchable
-                  </label>
+                    />{t("Searchable")}</label>
                   <label className="checkbox-label">
                     <input
                       type="checkbox"
                       checked={propertyEditor.required}
                       onChange={(e) => setPropertyEditor((prev) => (prev ? { ...prev, required: e.target.checked } : prev))}
-                    />
-                    Required
-                  </label>
+                    />{t("Required")}</label>
                   <label className="checkbox-label">
                     <input
                       type="checkbox"
                       checked={propertyEditor.archived}
                       onChange={(e) => setPropertyEditor((prev) => (prev ? { ...prev, archived: e.target.checked } : prev))}
-                    />
-                    Archived
-                  </label>
+                    />{t("Archived")}</label>
                 </div>
                 <div className="banner warning">
                   Archive is the safe first step. Archived fields stay out of create flows and lists, but existing
                   contact records keep their data until an admin permanently deletes the field.
                 </div>
                 <button className="primary" type="submit" disabled={propertyBusy}>
-                  {propertyBusy ? "Saving…" : "Update field"}
+                  {propertyBusy ? t("Saving…") : t("Update field")}
                 </button>
                 <section className="danger-panel">
                   <div className="panel-heading">
                     <div>
-                      <p className="eyebrow">Permanent delete</p>
-                      <h3>Remove this field and its contact data</h3>
+                      <p className="eyebrow">{t("Permanent delete")}</p>
+                      <h3>{t("Remove this field and its contact data")}</h3>
                     </div>
                   </div>
                   <p className="muted danger-copy">
@@ -974,25 +907,23 @@ export function ContactsPage() {
                   {deleteImpact ? (
                     <div className="danger-impact">
                       <div className="danger-stats">
-                        <span>{deleteImpact.contactsWithValue} contacts with a value</span>
-                        <span>{deleteImpact.historyEntries} history entries retained</span>
-                        <span>{deleteImpact.references.segments} segments reference it</span>
-                        <span>{deleteImpact.references.forms} forms reference it</span>
-                        <span>{deleteImpact.references.workflows} workflows reference it</span>
-                        <span>{deleteImpact.references.savedViews} saved views reference it</span>
+                        <span>{deleteImpact.contactsWithValue}{" "}{t("contacts with a value")}</span>
+                        <span>{deleteImpact.historyEntries}{" "}{t("history entries retained")}</span>
+                        <span>{deleteImpact.references.segments}{" "}{t("segments reference it")}</span>
+                        <span>{deleteImpact.references.forms}{" "}{t("forms reference it")}</span>
+                        <span>{deleteImpact.references.workflows}{" "}{t("workflows reference it")}</span>
+                        <span>{deleteImpact.references.savedViews}{" "}{t("saved views reference it")}</span>
                       </div>
                       <div className="row-actions">
-                        <button className="secondary" type="button" onClick={() => setDeleteImpact(null)} disabled={deleteBusy}>
-                          Cancel
-                        </button>
+                        <button className="secondary" type="button" onClick={() => setDeleteImpact(null)} disabled={deleteBusy}>{t("Cancel")}</button>
                         <button className="danger-button" type="button" onClick={onDeleteProperty} disabled={deleteBusy}>
-                          {deleteBusy ? "Deleting…" : "Delete permanently"}
+                          {deleteBusy ? t("Deleting…") : t("Delete permanently")}
                         </button>
                       </div>
                     </div>
                   ) : (
                     <button className="secondary" type="button" onClick={onLoadDeleteImpact} disabled={deleteBusy}>
-                      {deleteBusy ? "Checking impact…" : "Review delete impact"}
+                      {deleteBusy ? t("Checking impact…") : t("Review delete impact")}
                     </button>
                   )}
                 </section>

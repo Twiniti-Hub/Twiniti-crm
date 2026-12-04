@@ -1,3 +1,4 @@
+import { translateLabel as t, useLanguage } from "../lib/i18n";
 import { useState } from "react";
 import { Link } from "react-router";
 import { DataTable } from "./aicanvas/andromeda/components/DataTable";
@@ -12,6 +13,7 @@ type Column = { key: string; label: string };
 export function CrmRecordTable({ rows, columns, loading, error, emptyTitle, emptyDescription }: {
   rows: Row[]; columns: Column[]; loading: boolean; error: string | null; emptyTitle: string; emptyDescription: string;
 }) {
+  useLanguage();
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const selected = rows.find((row) => row.id === selectedId);
   const record: PreviewRecord | null = selected && !loading && !error ? {
@@ -30,7 +32,7 @@ export function CrmRecordTable({ rows, columns, loading, error, emptyTitle, empt
           hideBelow: index > 1 ? "md" : undefined, fold: "info",
           render: index === 0 ? (row: Record<string, React.ReactNode>) => <Link onClick={(event) => event.stopPropagation()} to={String(row.href)}>{row[col.key] || row.title}</Link> : undefined,
         })),
-        { key: "preview", header: "Preview", render: (row) => <button type="button" className="secondary" aria-label={`Preview ${String(row.title)}`} onClick={(event) => { event.stopPropagation(); setSelectedId(String(row.id)); }}>Preview</button> },
+        { key: "preview", header: t("Preview"), render: (row) => <button type="button" className="secondary" aria-label={`${t("Preview")} ${String(row.title)}`} onClick={(event) => { event.stopPropagation(); setSelectedId(String(row.id)); }}>{t("Preview")}</button> },
       ]}
     /> : null}
     <RecordPreview record={record} onClose={() => setSelectedId(null)} />

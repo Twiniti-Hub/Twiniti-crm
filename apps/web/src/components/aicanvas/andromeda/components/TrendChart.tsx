@@ -1,5 +1,7 @@
 'use client';
 
+import { translateLabel as t, useLanguage } from '@/lib/i18n';
+
 import { forwardRef, useId, useRef, useState } from 'react';
 import type { ComponentPropsWithoutRef, ReactElement, ReactNode } from 'react';
 import {
@@ -282,6 +284,7 @@ export const TrendChart = forwardRef<HTMLDivElement, TrendChartProps>(function T
   },
   ref,
 ) {
+  useLanguage();
   const [mode, setMode] = useState(defaultMode ?? modes[0]);
   const [visible, setVisible] = useState<Record<string, boolean>>(() =>
     Object.fromEntries(series.map((s) => [s.key, true] as const)),
@@ -426,7 +429,7 @@ export const TrendChart = forwardRef<HTMLDivElement, TrendChartProps>(function T
               size="md"
               value={mode}
               onChange={setMode as (next: string) => void}
-              options={modes.map((m) => ({ value: m, icon: MODE_ICON[m], ariaLabel: MODE_LABEL[m] }))}
+              options={modes.map((m) => ({ value: m, icon: MODE_ICON[m], ariaLabel: t(MODE_LABEL[m]) }))}
             />
           ) : null}
         </div>

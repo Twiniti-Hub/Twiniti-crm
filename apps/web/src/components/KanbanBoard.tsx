@@ -1,3 +1,4 @@
+import { translateLabel as t, useLanguage } from "../lib/i18n";
 import {
   DndContext,
   DragOverlay,
@@ -39,22 +40,23 @@ type Props = {
 };
 
 function CardBody({ card, objectType }: { card: BoardCard; objectType: BoardObjectType }) {
+  useLanguage();
   if (objectType === "contact") {
     return (
       <>
         <strong>{card.name}</strong>
         <small>{card.email}</small>
-        <small>{card.primaryCompany?.name ?? "No company"}</small>
-        <small className="muted">Updated {formatUpdatedAt(card.updatedAt)}</small>
+        <small>{card.primaryCompany?.name ?? t("No company")}</small>
+        <small className="muted">{t("Updated")}{" "}{formatUpdatedAt(card.updatedAt)}</small>
       </>
     );
   }
   return (
     <>
       <strong>{card.name}</strong>
-      <small>{card.domain ?? "No domain"}</small>
-      <small>{card.industry ?? "No industry"} · {card.contactCount ?? 0} contacts</small>
-      <small className="muted">Updated {formatUpdatedAt(card.updatedAt)}</small>
+      <small>{card.domain ?? t("No domain")}</small>
+      <small>{card.industry ?? t("No industry")} · {card.contactCount ?? 0}{" "}{t("contacts")}</small>
+      <small className="muted">{t("Updated")}{" "}{formatUpdatedAt(card.updatedAt)}</small>
     </>
   );
 }
@@ -72,6 +74,7 @@ function BoardCardItem({
   lanes: BoardLane[];
   onMove: (card: BoardCard, laneId: string) => Promise<void>;
 }) {
+  useLanguage();
   const { attributes, listeners, setNodeRef, transform, isDragging } = useDraggable({
     id: card.id,
     data: { card }
@@ -89,9 +92,7 @@ function BoardCardItem({
           <CardBody card={card} objectType={objectType} />
         </Link>
       </div>
-      <label className="kanban-move">
-        Move to…
-        <select
+      <label className="kanban-move">{t("Move to…")}<select
           aria-label={`Move ${card.name}`}
           defaultValue=""
           onClick={(event) => event.stopPropagation()}
@@ -102,9 +103,7 @@ function BoardCardItem({
             if (laneId) void onMove(card, laneId);
           }}
         >
-          <option value="" disabled>
-            Select lane
-          </option>
+          <option value="" disabled>{t("Select lane")}</option>
           {moveTargets.map((lane) => (
             <option key={lane.id} value={lane.id}>
               {lane.label}
@@ -133,6 +132,7 @@ function LaneColumn({
   onLoadMore: (laneId: string) => void;
   onMove: (card: BoardCard, laneId: string) => Promise<void>;
 }) {
+  useLanguage();
   const { setNodeRef, isOver } = useDroppable({ id: lane.id });
   return (
     <section ref={setNodeRef} className={`kanban-lane${isOver ? " is-over" : ""}`}>
@@ -154,18 +154,17 @@ function LaneColumn({
         {!state.cards.length && !state.loading ? (
           <p className="muted kanban-empty">No records in this lane.</p>
         ) : null}
-        {state.loading ? <p className="muted">Loading…</p> : null}
+        {state.loading ? <p className="muted">{t("Loading…")}</p> : null}
       </div>
       {state.nextCursor ? (
-        <button className="secondary" type="button" onClick={() => onLoadMore(lane.id)} disabled={state.loading}>
-          Load more
-        </button>
+        <button className="secondary" type="button" onClick={() => onLoadMore(lane.id)} disabled={state.loading}>{t("Load more")}</button>
       ) : null}
     </section>
   );
 }
 
 export function KanbanBoard({ objectType, detailPath, searchQuery, refreshKey = 0, viewId = null }: Props) {
+  useLanguage();
   const lanes = useMemo(() => defaultLanes(objectType), [objectType]);
   // System defaults are equivalent to omitting viewId on the API; treating them
   // as null avoids a full second board reload when the toolbar selects the default.
@@ -398,6 +397,7 @@ export function BoardSearchBar({
   onApply: () => void;
   onClear: () => void;
 }) {
+  useLanguage();
   function onSubmit(event: FormEvent) {
     event.preventDefault();
     onApply();
@@ -405,20 +405,14 @@ export function BoardSearchBar({
   const canClear = Boolean(value.trim() || appliedValue.trim());
   return (
     <form className="kanban-toolbar" onSubmit={onSubmit}>
-      <label className="filter-field">
-        Search board
-        <input
+      <label className="filter-field">{t("Search board")}<input
           value={value}
           onChange={(event) => onChange(event.target.value)}
-          placeholder="Filter by name, email, phone, company, or domain"
+          placeholder={t("Filter by name, email, phone, company, or domain")}
         />
       </label>
-      <button className="secondary" type="submit">
-        Apply
-      </button>
-      <button className="secondary" type="button" onClick={onClear} disabled={!canClear}>
-        Clear
-      </button>
+      <button className="secondary" type="submit">{t("Apply")}</button>
+      <button className="secondary" type="button" onClick={onClear} disabled={!canClear}>{t("Clear")}</button>
       {appliedValue.trim() ? <span className="muted">Filtered by “{appliedValue.trim()}”</span> : null}
     </form>
   );

@@ -1,3 +1,4 @@
+import { translateLabel as t, useLanguage } from "../lib/i18n";
 import { FormEvent, useEffect, useState } from "react";
 import { api } from "../lib/api";
 import { defaultLanes, type BoardObjectType } from "../lib/board";
@@ -30,6 +31,7 @@ export function BoardViewToolbar({
   onViewChange,
   canManageShared = false
 }: Props) {
+  useLanguage();
   const [views, setViews] = useState<BoardView[]>([]);
   const [preferredViewId, setPreferredViewId] = useState<string | null>(null);
   const [name, setName] = useState("");
@@ -165,17 +167,15 @@ export function BoardViewToolbar({
     <section className="board-view-toolbar panel">
       <div className="panel-heading">
         <div>
-          <p className="eyebrow">Board views</p>
-          <h3>Private and shared boards</h3>
+          <p className="eyebrow">{t("Board views")}</p>
+          <h3>{t("Private and shared boards")}</h3>
         </div>
         <span className="muted">System defaults stay immutable. Customization saves a private view.</span>
       </div>
       {error ? <div className="banner error">{error}</div> : null}
       {message ? <div className="banner info">{message}</div> : null}
       <div className="toolbar-actions">
-        <label className="compact-field">
-          Active view
-          <select
+        <label className="compact-field">{t("Active view")}<select
             value={selected?.id ?? ""}
             onChange={(event) => onViewChange(event.target.value || null)}
           >
@@ -189,33 +189,23 @@ export function BoardViewToolbar({
             ))}
           </select>
         </label>
-        <button className="secondary" type="button" disabled={busy || !selected} onClick={() => void setPreferred()}>
-          Prefer this view
-        </button>
-        <button className="secondary" type="button" disabled={busy || !selected} onClick={() => void copySelected()}>
-          Copy
-        </button>
-        <button className="secondary" type="button" disabled={busy} onClick={resetDefault}>
-          Reset default
-        </button>
+        <button className="secondary" type="button" disabled={busy || !selected} onClick={() => void setPreferred()}>{t("Prefer this view")}</button>
+        <button className="secondary" type="button" disabled={busy || !selected} onClick={() => void copySelected()}>{t("Copy")}</button>
+        <button className="secondary" type="button" disabled={busy} onClick={resetDefault}>{t("Reset default")}</button>
         {canManageShared && selected && !selected.systemDefault && selected.visibility === "private" ? (
-          <button className="secondary" type="button" disabled={busy} onClick={() => void publishShared()}>
-            Publish shared
-          </button>
+          <button className="secondary" type="button" disabled={busy} onClick={() => void publishShared()}>{t("Publish shared")}</button>
         ) : null}
       </div>
       <form className="toolbar-actions" onSubmit={savePrivateView}>
-        <label className="filter-field">
-          Save current as private view
-          <input
+        <label className="filter-field">{t("Save current as private view")}<input
             value={name}
             onChange={(event) => setName(event.target.value)}
-            placeholder="My pipeline"
+            placeholder={t("My pipeline")}
             maxLength={160}
           />
         </label>
         <button className="primary" type="submit" disabled={busy}>
-          {busy ? "Saving…" : "Save private"}
+          {busy ? t("Saving…") : t("Save private")}
         </button>
       </form>
     </section>
