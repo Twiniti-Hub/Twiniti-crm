@@ -3,8 +3,7 @@ import { REGION_CODES, type BackendId, type GatewayRequestContext, type RegionCo
 import type { GatewayEnv } from "./env.js";
 
 const BACKEND_HEADER: Record<BackendId, string> = {
-  loop: "x-twiniti-backend-loop",
-  nt: "x-twiniti-backend-nt"
+  loop: "x-twiniti-backend-loop"
 };
 
 function readBearer(headerValue: string | string[] | undefined): string | undefined {

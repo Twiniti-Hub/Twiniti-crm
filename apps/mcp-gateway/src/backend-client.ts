@@ -18,8 +18,7 @@ type JsonRpcResponse = {
 
 function backendUrl(env: GatewayEnv, backendId: BackendId, region: RegionCode): string | undefined {
   if (backendId === "loop") return env.loopUrls[region];
-  const ntUrl = env.ntUrls[region];
-  return ntUrl;
+  return undefined;
 }
 
 function authorizationForBackend(context: GatewayRequestContext, backendId: BackendId): string | undefined {
