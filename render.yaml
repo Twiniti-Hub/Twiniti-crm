@@ -237,6 +237,8 @@ services:
     buildCommand: pnpm install --frozen-lockfile && pnpm --filter @twiniti/mcp-gateway build
     startCommand: pnpm --filter @twiniti/mcp-gateway start
     healthCheckPath: /health
+    domains:
+      - loop-mcp-dev.twiniti.ai
     envVars:
       - key: NODE_ENV
         value: production
@@ -245,7 +247,7 @@ services:
       - key: DEFAULT_REGION
         value: us
       - key: ENABLED_BACKENDS
-        value: loop,nt
+        value: loop
       - key: MCP_GATEWAY_BEARER_TOKEN
         sync: false
       - key: LOOP_MCP_URL_US
@@ -253,12 +255,6 @@ services:
       - key: LOOP_MCP_URL_EU
         sync: false
       - key: LOOP_MCP_URL_UK
-        sync: false
-      - key: NT_MCP_URL_US
-        sync: false
-      - key: NT_MCP_URL_EU
-        sync: false
-      - key: NT_MCP_URL_UK
         sync: false
 
   - type: web

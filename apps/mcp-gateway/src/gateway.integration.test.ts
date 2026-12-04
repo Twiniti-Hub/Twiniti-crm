@@ -9,7 +9,6 @@ import type { GatewayRequestContext } from "./types.js";
 const loopTools = [
   { name: "search_contacts", description: "Search contacts", inputSchema: { type: "object" } }
 ];
-const ntTools = [{ name: "whoami", description: "Account profile", inputSchema: { type: "object" } }];
 
 function mockMcpBackend(tools: typeof loopTools) {
   return createServer(async (request, response) => {
@@ -43,10 +42,8 @@ function mockMcpBackend(tools: typeof loopTools) {
 }
 
 let loopUrl = "";
-let ntUrl = "";
 let gatewayUrl = "";
 let loopServer: ReturnType<typeof createServer>;
-let ntServer: ReturnType<typeof createServer>;
 let gatewayServer: ReturnType<typeof createServer>;
 
 const testEnv: GatewayEnv = {
@@ -54,40 +51,28 @@ const testEnv: GatewayEnv = {
   DEPLOYMENT_ENV: "development",
   MCP_GATEWAY_BEARER_TOKEN: "gateway-test-token-16chars",
   DEFAULT_REGION: "us",
-  ENABLED_BACKENDS: "loop,nt",
+  ENABLED_BACKENDS: "loop",
   LOOP_MCP_URL_US: "http://127.0.0.1:1/mcp",
   LOOP_MCP_URL_EU: "http://127.0.0.1:1/mcp",
   LOOP_MCP_URL_UK: "http://127.0.0.1:1/mcp",
-  NT_MCP_URL_US: "http://127.0.0.1:2/mcp",
-  NT_MCP_URL_EU: "http://127.0.0.1:2/mcp",
-  NT_MCP_URL_UK: "http://127.0.0.1:2/mcp",
   MCP_BACKEND_TIMEOUT_MS: 5_000,
-  enabledBackends: ["loop", "nt"],
-  loopUrls: { us: "", eu: "", uk: "" },
-  ntUrls: { us: "", eu: "", uk: "" }
+  enabledBackends: ["loop"],
+  loopUrls: { us: "", eu: "", uk: "" }
 };
 
 const testContext: GatewayRequestContext = {
   region: "us",
   backendAuth: {
-    loop: "Bearer loop-agent",
-    nt: "Bearer nt-oauth"
+    loop: "Bearer loop-agent"
   }
 };
 
 before(async () => {
   loopServer = mockMcpBackend(loopTools);
-  ntServer = mockMcpBackend(ntTools);
-  await Promise.all([
-    new Promise<void>((resolve) => loopServer.listen(0, "127.0.0.1", resolve)),
-    new Promise<void>((resolve) => ntServer.listen(0, "127.0.0.1", resolve))
-  ]);
+  await new Promise<void>((resolve) => loopServer.listen(0, "127.0.0.1", resolve));
   const loopPort = (loopServer.address() as { port: number }).port;
-  const ntPort = (ntServer.address() as { port: number }).port;
   loopUrl = `http://127.0.0.1:${loopPort}/mcp`;
-  ntUrl = `http://127.0.0.1:${ntPort}/mcp`;
   testEnv.loopUrls = { us: loopUrl, eu: loopUrl, uk: loopUrl };
-  testEnv.ntUrls = { us: ntUrl, eu: ntUrl, uk: ntUrl };
 
   gatewayServer = createServer(async (request: IncomingMessage, response: ServerResponse) => {
     const chunks: Buffer[] = [];
@@ -109,7 +94,6 @@ before(async () => {
 after(async () => {
   await Promise.all([
     new Promise<void>((resolve, reject) => loopServer.close((error) => (error ? reject(error) : resolve()))),
-    new Promise<void>((resolve, reject) => ntServer.close((error) => (error ? reject(error) : resolve()))),
     new Promise<void>((resolve, reject) => gatewayServer.close((error) => (error ? reject(error) : resolve())))
   ]);
 });
@@ -133,7 +117,7 @@ describe("Twiniti MCP gateway", () => {
     assert.equal(response.status, 200);
     const tools = (payload.result as { tools: Array<{ name: string }> }).tools;
     assert.ok(tools.some((tool) => tool.name === "loop.search_contacts"));
-    assert.ok(tools.some((tool) => tool.name === "nt.whoami"));
+    assert.ok(!tools.some((tool) => tool.name.startsWith("nt.")));
   });
 
   it("routes tools/call to the correct backend by prefix", async () => {
@@ -141,10 +125,10 @@ describe("Twiniti MCP gateway", () => {
       jsonrpc: "2.0",
       id: 2,
       method: "tools/call",
-      params: { name: "nt.whoami", arguments: {} }
+      params: { name: "loop.search_contacts", arguments: {} }
     });
     assert.equal(response.status, 200);
     const content = (payload.result as { content: Array<{ text: string }> }).content;
-    assert.match(content[0]?.text ?? "", /"tool":"whoami"/);
+    assert.match(content[0]?.text ?? "", /"tool":"search_contacts"/);
   });
 });

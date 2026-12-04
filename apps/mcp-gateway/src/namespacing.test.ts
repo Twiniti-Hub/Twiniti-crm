@@ -5,7 +5,7 @@ import { namespacedToolName, parseNamespacedToolName } from "./namespacing.js";
 describe("namespacing", () => {
   it("round-trips backend prefixes", () => {
     assert.equal(namespacedToolName("loop", "search_contacts"), "loop.search_contacts");
-    assert.deepEqual(parseNamespacedToolName("loop.search_contacts", ["loop", "nt"]), {
+    assert.deepEqual(parseNamespacedToolName("loop.search_contacts", ["loop"]), {
       backendId: "loop",
       toolName: "search_contacts"
     });

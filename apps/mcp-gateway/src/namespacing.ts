@@ -27,8 +27,6 @@ export function displayNameForBackend(backendId: BackendId): string {
   switch (backendId) {
     case "loop":
       return "Loop CRM";
-    case "nt":
-      return "Needful Things";
     default: {
       const exhaustive: never = backendId;
       return exhaustive;
