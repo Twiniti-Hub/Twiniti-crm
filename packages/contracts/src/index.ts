@@ -111,7 +111,7 @@ export const contactSchema = z.object({
   firstName: z.string().nullable(),
   lastName: z.string().nullable(),
   lifecycleStage: z.string().nullable(),
-  properties: z.record(propertyValueSchema)
+  properties: z.record(z.string(), propertyValueSchema)
 });
 
 const contactInputSchema = z.object({
@@ -120,7 +120,7 @@ const contactInputSchema = z.object({
   firstName: z.string().trim().max(100).optional(),
   lastName: z.string().trim().max(100).optional(),
   lifecycleStage: z.string().trim().max(80).optional(),
-  properties: z.record(propertyValueSchema).default({})
+  properties: z.record(z.string(), propertyValueSchema).default({})
 });
 export const createContactSchema = contactInputSchema.superRefine((value, context) => {
   if (!value.email && !value.phone?.trim() && !value.firstName?.trim() && !value.lastName?.trim()) {
@@ -193,7 +193,7 @@ export const companySchema = z.object({
   domain: z.string().nullable(),
   industry: z.string().nullable(),
   lifecycleStage: z.string().nullable(),
-  properties: z.record(propertyValueSchema)
+  properties: z.record(z.string(), propertyValueSchema)
 });
 
 export const createCompanySchema = z.object({
@@ -201,7 +201,7 @@ export const createCompanySchema = z.object({
   domain: z.string().trim().max(255).optional(),
   industry: z.string().trim().max(120).optional(),
   lifecycleStage: z.string().trim().max(80).optional(),
-  properties: z.record(propertyValueSchema).default({})
+  properties: z.record(z.string(), propertyValueSchema).default({})
 });
 
 export const updateCompanySchema = createCompanySchema.partial().extend({
@@ -229,7 +229,7 @@ export const boardConfigSchema = z.object({
   lanes: z.array(boardLaneSchema).min(1).max(12),
   cardFields: z.array(z.string().trim().min(1).max(80)).max(12).default([]),
   sort: boardSortSchema.default({ field: "updated_at", direction: "desc" }),
-  filters: z.record(z.unknown()).default({})
+  filters: z.record(z.string(), z.unknown()).default({})
 });
 
 /** Persisted saved-view UUIDs, or synthetic system default board ids. */
@@ -246,7 +246,7 @@ export const boardViewSchema = z.object({
   presentation: boardPresentationSchema,
   visibility: boardVisibilitySchema,
   boardConfig: boardConfigSchema,
-  filterAst: z.record(z.unknown()).default({}),
+  filterAst: z.record(z.string(), z.unknown()).default({}),
   columns: z.array(z.unknown()).default([]),
   createdBy: z.string(),
   version: z.number().int().nonnegative(),
@@ -261,7 +261,7 @@ export const createBoardViewSchema = z.object({
   presentation: boardPresentationSchema.default("board"),
   visibility: boardVisibilitySchema.default("private"),
   boardConfig: boardConfigSchema,
-  filterAst: z.record(z.unknown()).default({}),
+  filterAst: z.record(z.string(), z.unknown()).default({}),
   columns: z.array(z.unknown()).default([])
 });
 
@@ -269,7 +269,7 @@ export const updateBoardViewSchema = z.object({
   name: z.string().trim().min(1).max(160).optional(),
   visibility: boardVisibilitySchema.optional(),
   boardConfig: boardConfigSchema.optional(),
-  filterAst: z.record(z.unknown()).optional(),
+  filterAst: z.record(z.string(), z.unknown()).optional(),
   columns: z.array(z.unknown()).optional(),
   version: z.number().int().nonnegative().optional()
 });
@@ -312,7 +312,7 @@ export const contactBoardCardSchema = z.object({
   lifecycleStage: z.string().nullable(),
   updatedAt: z.string(),
   version: z.number().int().nonnegative(),
-  fields: z.record(z.unknown()).default({})
+  fields: z.record(z.string(), z.unknown()).default({})
 });
 
 export const companyBoardCardSchema = z.object({
@@ -324,7 +324,7 @@ export const companyBoardCardSchema = z.object({
   lifecycleStage: z.string().nullable(),
   updatedAt: z.string(),
   version: z.number().int().nonnegative(),
-  fields: z.record(z.unknown()).default({})
+  fields: z.record(z.string(), z.unknown()).default({})
 });
 
 export const companySearchSchema = z.object({
@@ -742,7 +742,7 @@ export const createFormSchema = z.object({
   name: z.string().trim().min(1).max(160),
   slug: z.string().trim().min(1).max(160).regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/),
   fields: z.array(formFieldSchema).default([]),
-  settings: z.record(z.unknown()).default({}),
+  settings: z.record(z.string(), z.unknown()).default({}),
   published: z.boolean().default(false)
 });
 
@@ -755,7 +755,7 @@ export const formSchema = createFormSchema.extend({
 
 export const formSubmissionSchema = z.object({
   formId: z.string().uuid(),
-  payload: z.record(z.unknown()),
+  payload: z.record(z.string(), z.unknown()),
   contactId: z.string().uuid().optional()
 });
 
@@ -833,7 +833,7 @@ export const workflowStatusSchema = z.enum(["draft", "active", "paused", "archiv
 export const createWorkflowSchema = z.object({
   name: z.string().trim().min(1).max(160),
   triggerType: workflowTriggerTypeSchema,
-  definition: z.record(z.unknown()).default({}),
+  definition: z.record(z.string(), z.unknown()).default({}),
   status: workflowStatusSchema.default("draft")
 });
 
@@ -853,7 +853,7 @@ export const ingestEventSchema = z.object({
   contactId: z.string().uuid().optional(),
   companyId: z.string().uuid().optional(),
   email: z.string().email().optional(),
-  payload: z.record(z.unknown()).default({}),
+  payload: z.record(z.string(), z.unknown()).default({}),
   dedupeKey: z.string().trim().max(255).optional(),
   privacyClass: z.enum(["standard", "sensitive", "restricted"]).optional()
 });
@@ -867,13 +867,13 @@ export const logOutboundEmailSchema = z.object({
   internetMessageId: z.string().trim().max(255).optional(),
   pack: z.string().trim().max(120).optional(),
   batch: z.string().trim().max(120).optional(),
-  metadata: z.record(z.unknown()).optional()
+  metadata: z.record(z.string(), z.unknown()).optional()
 });
 
 export const createImportJobSchema = z.object({
   provider: z.enum(["hubspot", "csv", "manual"]).default("hubspot"),
   mode: z.enum(["api", "csv", "package"]).default("api"),
-  options: z.record(z.unknown()).default({})
+  options: z.record(z.string(), z.unknown()).default({})
 });
 
 /** HubSpot Properties API–like shape for one-time definition import. */
@@ -904,19 +904,19 @@ export const hubspotPropertyDefinitionsImportBodySchema = z.object({
 });
 
 export const hubspotContactsImportBodySchema = z.object({
-  contacts: z.array(z.record(z.unknown())).min(1).max(50_000),
+  contacts: z.array(z.record(z.string(), z.unknown())).min(1).max(50_000),
   headers: z.array(z.string().trim().min(1).max(200)).max(500).optional(),
   cursor: z.number().int().nonnegative().optional()
 });
 
 export const csvContactsImportBodySchema = z.object({
-  contacts: z.array(z.record(z.unknown())).min(1).max(50_000),
+  contacts: z.array(z.record(z.string(), z.unknown())).min(1).max(50_000),
   headers: z.array(z.string().trim().min(1).max(200)).min(1).max(500),
   cursor: z.number().int().nonnegative().optional()
 });
 
 export const csvCompaniesImportBodySchema = z.object({
-  companies: z.array(z.record(z.unknown())).min(1).max(50_000),
+  companies: z.array(z.record(z.string(), z.unknown())).min(1).max(50_000),
   headers: z.array(z.string().trim().min(1).max(200)).min(1).max(500),
   cursor: z.number().int().nonnegative().optional()
 });
@@ -924,7 +924,7 @@ export const csvCompaniesImportBodySchema = z.object({
 export const importJobSchema = createImportJobSchema.extend({
   id: z.string().uuid(),
   status: z.enum(["queued", "running", "completed", "failed", "cancelled"]),
-  stats: z.record(z.unknown()).default({}),
+  stats: z.record(z.string(), z.unknown()).default({}),
   error: z.string().nullable().optional(),
   createdAt: z.string().datetime().optional(),
   completedAt: z.string().datetime().nullable().optional()
