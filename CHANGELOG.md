@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- TWI-1128: add `@twiniti/mcp-gateway`, a Streamable HTTP façade that aggregates Loop and Needful Things MCP tools behind one endpoint with namespaced tools (`loop.*`, `nt.*`), per-backend credential headers, and regional URL selection. Includes integration tests, architecture documentation, and a Development Render service stub. No database or package-version change.
+
 - Revision 0.10.55.26 (TWI-1124): add a top-right interface-language selector with English by default and French, Spanish and Portuguese labels across the signed-in CRM. Persist the browser preference, update labels without losing form drafts, and localize shared calendar/chart controls and accessibility labels. Preserve customer content, custom properties, CSV headers, API values, public pages and authentication flows. Add multilingual browser coverage and code, agent and user documentation. No database or package-version change.
 
 - Revision 0.10.55.25 (TWI-1122): address PR #202 review findings: keep a keyboard-focusable date after month navigation and clear stale list errors after a successful reload or record creation. Add browser regressions for both paths and normalize Contacts/Companies source text to UTF-8. No database or package-version change.

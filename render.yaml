@@ -228,6 +228,40 @@ services:
         sync: false
 
   - type: web
+    name: twiniti-mcp-gateway-dev
+    runtime: node
+    plan: free
+    region: frankfurt
+    branch: development
+    autoDeployTrigger: checksPass
+    buildCommand: pnpm install --frozen-lockfile && pnpm --filter @twiniti/mcp-gateway build
+    startCommand: pnpm --filter @twiniti/mcp-gateway start
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DEPLOYMENT_ENV
+        value: development
+      - key: DEFAULT_REGION
+        value: us
+      - key: ENABLED_BACKENDS
+        value: loop,nt
+      - key: MCP_GATEWAY_BEARER_TOKEN
+        sync: false
+      - key: LOOP_MCP_URL_US
+        sync: false
+      - key: LOOP_MCP_URL_EU
+        sync: false
+      - key: LOOP_MCP_URL_UK
+        sync: false
+      - key: NT_MCP_URL_US
+        sync: false
+      - key: NT_MCP_URL_EU
+        sync: false
+      - key: NT_MCP_URL_UK
+        sync: false
+
+  - type: web
     name: twiniti-billing-gateway-dev
     runtime: node
     plan: free

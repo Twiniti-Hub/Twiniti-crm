@@ -34,7 +34,8 @@ Keep changes focused, add tests for behavior changes, and never commit credentia
 | Web | http://localhost:5173 |
 | API | http://localhost:4000 |
 | Health | http://localhost:4000/health |
-| MCP | Streamable HTTP `POST` http://localhost:4000/mcp |
+| MCP (Loop API) | Streamable HTTP `POST` http://localhost:4000/mcp |
+| MCP gateway | `pnpm --filter @twiniti/mcp-gateway dev` → http://localhost:10000/mcp (see `docs/architecture/MCP_GATEWAY.md`) |
 
 With `AUTH_DISABLED=true` (default when `HEXCLAVE_SECRET_SERVER_KEY` is unset), the API bootstraps a single-organization owner for local development.
 
