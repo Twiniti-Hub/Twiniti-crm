@@ -214,7 +214,7 @@ async function enqueueCompanyImportChunks(
 }
 
 const publicFormSubmitSchema = z.object({
-  payload: z.record(z.unknown())
+  payload: z.record(z.string(), z.unknown())
 });
 
 export async function registerMarketingRoutes(app: FastifyInstance, db: Db, env: AppEnv) {

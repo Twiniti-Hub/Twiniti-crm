@@ -36,7 +36,7 @@ importers:
         version: 9.8.1
       '@modelcontextprotocol/sdk':
         specifier: ^1.32.0
-        version: 1.32.0(zod@3.25.76)
+        version: 1.32.0(zod@4.6.6)
       '@twiniti/auth':
         specifier: workspace:*
         version: link:../../packages/auth
@@ -71,8 +71,8 @@ importers:
         specifier: ^22.4.0
         version: 22.4.0(@types/node@22.20.1)
       zod:
-        specifier: ^3.25.67
-        version: 3.25.76
+        specifier: ^4.6.6
+        version: 4.6.6
     devDependencies:
       tsx:
         specifier: ^4.19.4
@@ -93,8 +93,8 @@ importers:
         specifier: ^22.4.0
         version: 22.4.0(@types/node@22.20.1)
       zod:
-        specifier: ^3.25.67
-        version: 3.25.76
+        specifier: ^4.6.6
+        version: 4.6.6
     devDependencies:
       tsx:
         specifier: ^4.19.4
@@ -150,7 +150,7 @@ importers:
         version: 3.2.2(react@19.2.8)
       '@hexclave/react':
         specifier: ^1.0.70
-        version: 1.0.70(@types/react-dom@19.2.4(@types/react@19.2.18))(@types/react@19.2.18)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(tailwindcss@4.3.5)(zod@3.25.76)
+        version: 1.0.70(@types/react-dom@19.2.4(@types/react@19.2.18))(@types/react@19.2.18)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(tailwindcss@4.3.5)(zod@4.6.6)
       '@twiniti/analytics':
         specifier: workspace:*
         version: link:../../packages/analytics
@@ -265,8 +265,8 @@ importers:
         specifier: workspace:*
         version: link:../license-api
       zod:
-        specifier: ^3.25.67
-        version: 3.25.76
+        specifier: ^4.6.6
+        version: 4.6.6
     devDependencies:
       typescript:
         specifier: ^5.8.3
@@ -278,8 +278,8 @@ importers:
         specifier: workspace:*
         version: link:../contracts
       zod:
-        specifier: ^3.25.67
-        version: 3.25.76
+        specifier: ^4.6.6
+        version: 4.6.6
     devDependencies:
       tsx:
         specifier: ^4.23.1
@@ -291,8 +291,8 @@ importers:
   packages/contracts:
     dependencies:
       zod:
-        specifier: ^3.25.67
-        version: 3.25.76
+        specifier: ^4.6.6
+        version: 4.6.6
     devDependencies:
       typescript:
         specifier: ^5.8.3
@@ -313,8 +313,8 @@ importers:
         specifier: 0.45.2
         version: 0.45.2(@cloudflare/workers-types@4.20260702.1)(@neondatabase/serverless@1.1.0)(@opentelemetry/api@1.9.1)(@types/pg@8.23.1)(pg@8.23.1)
       zod:
-        specifier: ^3.25.67
-        version: 3.25.76
+        specifier: ^4.6.6
+        version: 4.6.6
     devDependencies:
       '@types/pg':
         specifier: ^8.23.1
@@ -338,8 +338,8 @@ importers:
         specifier: ^4.5.1
         version: 4.8.0(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
       zod:
-        specifier: ^3.25.67
-        version: 3.25.76
+        specifier: ^4.6.6
+        version: 4.6.6
     devDependencies:
       tsx:
         specifier: ^4.23.1
@@ -4176,33 +4176,33 @@ packages:
     peerDependencies:
       zod: ^3.25.28 || ^4
 
-  zod@3.25.76:
-    resolution: {integrity: sha512-gzUt/qt81nXsFGKIFcC3YnfEAx5NkunCfnDlvuBSSFS02bcXu4Lmea0AFIUwbLWxWPx3d9p8S5QoaujKcNQxcQ==}
+  zod@4.6.6:
+    resolution: {integrity: sha512-4UmzQUF5fxvfcYHlbjBmejU+w+hbDnWFx4aS8kBx7nPBHcO2SqPbpAG8snbdg+Xse4pRefR98hgjFgIMCI/UhA==}
 
 snapshots:
 
-  '@ai-sdk/gateway@3.0.156(zod@3.25.76)':
+  '@ai-sdk/gateway@3.0.156(zod@4.6.6)':
     dependencies:
       '@ai-sdk/provider': 3.0.14
-      '@ai-sdk/provider-utils': 4.0.40(zod@3.25.76)
+      '@ai-sdk/provider-utils': 4.0.40(zod@4.6.6)
       '@vercel/oidc': 3.2.0
-      zod: 3.25.76
+      zod: 4.6.6
 
-  '@ai-sdk/provider-utils@4.0.40(zod@3.25.76)':
+  '@ai-sdk/provider-utils@4.0.40(zod@4.6.6)':
     dependencies:
       '@ai-sdk/provider': 3.0.14
       '@standard-schema/spec': 1.1.0
       eventsource-parser: 3.1.1
-      zod: 3.25.76
+      zod: 4.6.6
 
   '@ai-sdk/provider@3.0.14':
     dependencies:
       json-schema: 0.4.0
 
-  '@ai-sdk/react@3.0.236(react@19.2.8)(zod@3.25.76)':
+  '@ai-sdk/react@3.0.236(react@19.2.8)(zod@4.6.6)':
     dependencies:
-      '@ai-sdk/provider-utils': 4.0.40(zod@3.25.76)
-      ai: 6.0.234(zod@3.25.76)
+      '@ai-sdk/provider-utils': 4.0.40(zod@4.6.6)
+      ai: 6.0.234(zod@4.6.6)
       react: 19.2.8
       swr: 2.4.2(react@19.2.8)
       throttleit: 2.1.0
@@ -4865,9 +4865,9 @@ snapshots:
       - react-hook-form
       - supports-color
 
-  '@hexclave/react@1.0.70(@types/react-dom@19.2.4(@types/react@19.2.18))(@types/react@19.2.18)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(tailwindcss@4.3.5)(zod@3.25.76)':
+  '@hexclave/react@1.0.70(@types/react-dom@19.2.4(@types/react@19.2.18))(@types/react@19.2.18)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(tailwindcss@4.3.5)(zod@4.6.6)':
     dependencies:
-      '@ai-sdk/react': 3.0.236(react@19.2.8)(zod@3.25.76)
+      '@ai-sdk/react': 3.0.236(react@19.2.8)(zod@4.6.6)
       '@hexclave/shared': 1.0.70(@types/react-dom@19.2.4(@types/react@19.2.18))(@types/react@19.2.18)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(yup@1.7.1)
       '@hexclave/ui': 1.0.70(@types/react-dom@19.2.4(@types/react@19.2.18))(@types/react@19.2.18)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(yup@1.7.1)
       '@hookform/resolvers': 5.4.0(react-hook-form@7.82.0(react@19.2.8))
@@ -4876,7 +4876,7 @@ snapshots:
       '@stripe/react-stripe-js': 3.10.0(@stripe/stripe-js@7.9.0)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
       '@stripe/stripe-js': 7.9.0
       '@tanstack/react-table': 8.21.3(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
-      ai: 6.0.234(zod@3.25.76)
+      ai: 6.0.234(zod@4.6.6)
       browser-image-compression: 2.0.2
       color: 5.0.3
       cookie: 1.1.1
@@ -5156,7 +5156,7 @@ snapshots:
 
   '@lukeed/ms@2.0.2': {}
 
-  '@modelcontextprotocol/sdk@1.32.0(zod@3.25.76)':
+  '@modelcontextprotocol/sdk@1.32.0(zod@4.6.6)':
     dependencies:
       '@hono/node-server': 2.1.5(hono@4.13.13)
       ajv: 8.20.0
@@ -5173,8 +5173,8 @@ snapshots:
       json-schema-typed: 8.0.2
       pkce-challenge: 5.0.1
       raw-body: 3.0.2
-      zod: 3.25.76
-      zod-to-json-schema: 3.25.2(zod@3.25.76)
+      zod: 4.6.6
+      zod-to-json-schema: 3.25.2(zod@4.6.6)
     transitivePeerDependencies:
       - supports-color
 
@@ -6221,13 +6221,13 @@ snapshots:
       mime-types: 3.0.2
       negotiator: 1.1.0
 
-  ai@6.0.234(zod@3.25.76):
+  ai@6.0.234(zod@4.6.6):
     dependencies:
-      '@ai-sdk/gateway': 3.0.156(zod@3.25.76)
+      '@ai-sdk/gateway': 3.0.156(zod@4.6.6)
       '@ai-sdk/provider': 3.0.14
-      '@ai-sdk/provider-utils': 4.0.40(zod@3.25.76)
+      '@ai-sdk/provider-utils': 4.0.40(zod@4.6.6)
       '@opentelemetry/api': 1.9.1
-      zod: 3.25.76
+      zod: 4.6.6
 
   ajv-formats@3.0.1(ajv@8.20.0):
     optionalDependencies:
@@ -7820,8 +7820,8 @@ snapshots:
       toposort: 2.0.2
       type-fest: 2.19.0
 
-  zod-to-json-schema@3.25.2(zod@3.25.76):
+  zod-to-json-schema@3.25.2(zod@4.6.6):
     dependencies:
-      zod: 3.25.76
+      zod: 4.6.6
 
-  zod@3.25.76: {}
+  zod@4.6.6: {}
