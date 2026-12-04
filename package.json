@@ -22,7 +22,8 @@
     "db:generate": "pnpm --filter @twiniti/db db:generate",
     "db:migrate": "pnpm --filter @twiniti/db db:migrate",
     "db:migrate:regional": "node --env-file=.env scripts/migrate-regional.mjs",
-    "db:verify:regional": "pnpm --filter @twiniti/db exec tsx scripts/verify-regional-schemas.ts"
+    "db:verify:regional": "pnpm --filter @twiniti/db exec tsx scripts/verify-regional-schemas.ts",
+    "test:canvas": "playwright test --config tests/ui/playwright.config.ts"
   },
   "pnpm": {
     "overrides": {

@@ -24,6 +24,7 @@ landing hostname is a marketing origin only; do not use
 ## Help pages
 
 - [Getting started](getting-started.md)
+- [Overview, record previews and import progress](overview.md)
 - [Contacts and custom properties](contacts.md)
 - [Companies](companies.md)
 - [Importing CSV files](importing-data.md)

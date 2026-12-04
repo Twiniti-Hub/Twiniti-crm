@@ -1,6 +1,8 @@
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router";
 import { api } from "../lib/api";
+import { CanvasSurface } from "../components/CanvasSurface";
+import { ProgressBar } from "../components/aicanvas/andromeda/components/ProgressBar";
 import {
   classifyImportFields,
   mapImportRowsToPropertyDefinitions,
@@ -329,7 +331,15 @@ export function ImportPage() {
         </div>
       ) : null}
       {activeJob ? (
-        <pre className="code-block">{JSON.stringify(activeJob, null, 2)}</pre>
+        <CanvasSurface className="canvas-report">
+          <p role="status">{activeJob.status} · {formatJobSummary(activeJob)}</p>
+          {(readStat(activeJob, "total") || readStat(activeJob, "queued")) > 0 ? <ProgressBar
+            label="Rows processed"
+            value={Math.round(100 * (readStat(activeJob, "imported") + readStat(activeJob, "updated") + readStat(activeJob, "failed")) / (readStat(activeJob, "total") || readStat(activeJob, "queued")))}
+            variant={activeJob.status === "failed" ? "fault" : readStat(activeJob, "failed") > 0 ? "warning" : "default"}
+          /> : <p className="muted">Waiting for row totals…</p>}
+          {activeJob.error ? <p role="alert">{activeJob.error}</p> : null}
+        </CanvasSurface>
       ) : null}
 
       <section className="stack-form">
