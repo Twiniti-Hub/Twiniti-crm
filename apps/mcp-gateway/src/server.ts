@@ -3,6 +3,7 @@ import Fastify from "fastify";
 import { createGatewayMcpServer } from "./gateway-server.js";
 import { loadGatewayEnv } from "./env.js";
 import { buildRequestContext, resolveGatewayBearer } from "./request-context.js";
+import { sendGatewayUnauthorized, writeTransportError } from "./gateway-http.js";
 import type { GatewayRequestContext } from "./types.js";
 
 const env = loadGatewayEnv();
@@ -13,23 +14,8 @@ app.get("/health", async () => ({
   service: "twiniti-mcp-gateway",
   environment: env.DEPLOYMENT_ENV,
   enabledBackends: env.enabledBackends,
-  defaultRegion: env.DEFAULT_REGION
+  regionRouting: "loop-agent-token"
 }));
-
-function writeTransportError(
-  reply: { raw: { headersSent: boolean; writeHead: (statusCode: number, headers: Record<string, string>) => void; end: (body: string) => void } },
-  error: unknown
-) {
-  if (reply.raw.headersSent) return;
-  reply.raw.writeHead(500, { "content-type": "application/json" });
-  reply.raw.end(
-    JSON.stringify({
-      jsonrpc: "2.0",
-      id: null,
-      error: { code: -32603, message: error instanceof Error ? error.message : "Internal server error" }
-    })
-  );
-}
 
 app.route({
   method: ["GET", "POST", "DELETE"],
@@ -39,8 +25,13 @@ app.route({
       return reply.code(401).send({ jsonrpc: "2.0", id: null, error: { code: -32001, message: "Unauthorized" } });
     }
 
+    const built = await buildRequestContext(request, env);
+    if ("error" in built) {
+      return reply.code(401).send({ error: "Unauthorized" });
+    }
+
     const contextHolder: { current: GatewayRequestContext } = {
-      current: buildRequestContext(request, env)
+      current: built.context
     };
     reply.hijack();
 
@@ -57,7 +48,12 @@ app.route({
 
     try {
       await server.connect(transport);
-      contextHolder.current = buildRequestContext(request, env);
+      const refreshed = await buildRequestContext(request, env);
+      if ("error" in refreshed) {
+        sendGatewayUnauthorized(reply);
+        return;
+      }
+      contextHolder.current = refreshed.context;
       await transport.handleRequest(request.raw, reply.raw, request.body);
     } catch (error) {
       request.log.error(error, "MCP gateway request failed");

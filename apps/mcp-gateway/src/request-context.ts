@@ -1,6 +1,8 @@
 import type { FastifyRequest } from "fastify";
-import { REGION_CODES, type BackendId, type GatewayRequestContext, type RegionCode } from "./types.js";
+import { parseLoopAgentToken } from "./agent-credential-hash.js";
+import { resolveRegionFromLoopAgentToken } from "./region-resolver.js";
 import type { GatewayEnv } from "./env.js";
+import { type BackendId, type GatewayRequestContext, type RegionCode } from "./types.js";
 
 const BACKEND_HEADER: Record<BackendId, string> = {
   loop: "x-twiniti-backend-loop"
@@ -13,15 +15,6 @@ function readBearer(headerValue: string | string[] | undefined): string | undefi
   return match?.[1] ? `Bearer ${match[1]}` : undefined;
 }
 
-export function resolveRegion(request: FastifyRequest, env: GatewayEnv): RegionCode {
-  const fromHeader = request.headers["x-twiniti-region"];
-  const value = Array.isArray(fromHeader) ? fromHeader[0] : fromHeader;
-  if (value && REGION_CODES.includes(value.toLowerCase() as RegionCode)) {
-    return value.toLowerCase() as RegionCode;
-  }
-  return env.DEFAULT_REGION;
-}
-
 export function resolveGatewayBearer(request: FastifyRequest, env: GatewayEnv): boolean {
   if (!env.MCP_GATEWAY_BEARER_TOKEN) return true;
   const header = request.headers.authorization;
@@ -30,15 +23,28 @@ export function resolveGatewayBearer(request: FastifyRequest, env: GatewayEnv): 
   return bearer === `Bearer ${env.MCP_GATEWAY_BEARER_TOKEN}`;
 }
 
-export function buildRequestContext(request: FastifyRequest, env: GatewayEnv): GatewayRequestContext {
-  const region = resolveRegion(request, env);
+export async function buildRequestContext(
+  request: FastifyRequest,
+  env: GatewayEnv
+): Promise<{ context: GatewayRequestContext } | { error: "unknown" | "ambiguous" }> {
   const backendAuth: Partial<Record<BackendId, string>> = {};
   for (const backendId of env.enabledBackends) {
     const headerName = BACKEND_HEADER[backendId];
     const fromHeader = readBearer(request.headers[headerName]);
     if (fromHeader) backendAuth[backendId] = fromHeader;
   }
-  return { region, backendAuth };
+
+  const loopToken = parseLoopAgentToken(request.headers[BACKEND_HEADER.loop]);
+  let region: RegionCode = "us";
+  if (loopToken) {
+    const resolution = await resolveRegionFromLoopAgentToken(env, loopToken);
+    if (!resolution.ok) {
+      return { error: resolution.reason };
+    }
+    region = resolution.region;
+  }
+
+  return { context: { region, backendAuth } };
 }
 
 export function missingBackendCredentialMessage(backendId: BackendId): string {

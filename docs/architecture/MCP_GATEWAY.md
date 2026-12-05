@@ -26,10 +26,24 @@ stdio transport in phase 1.
 Only backends with a credential header on the request contribute tools to `tools/list` and
 accept `tools/call` for that prefix.
 
-## Region
+## Region routing
 
-Send `X-Twiniti-Region: us|eu|uk` to select the regional MCP URL for each backend. Defaults
-to `DEFAULT_REGION` (usually `us`). The gateway never fans a tool call across regions.
+The gateway **does not** accept caller-chosen region headers. When `X-Twiniti-Backend-Loop`
+is present, the gateway SHA-256-hashes the agent token (same algorithm as Loop’s
+`hashCredential` in `packages/db/src/jobs.ts`) and fans out an authenticated internal lookup
+to each regional Loop (`POST /internal/mcp-gateway/agent-credential-lookup` on the host
+implied by `LOOP_MCP_URL_<REGION>`).
+
+Design: **A2 fan-out** with a dedicated lookup timeout (`REGION_LOOKUP_TIMEOUT_MS`, default 3s)
+and a short TTL cache of positive lookups only (`REGION_LOOKUP_CACHE_TTL_MS`, default 60s).
+The gateway resolves on the first `204` without waiting for slower regions. Ambiguity (`401`)
+applies when two regions have already returned `204` at decision time; because agent tokens are
+256-bit random values, a late second hit after early resolve is treated as best-effort negligible
+risk. Revokes take effect after at most one cache TTL. Unknown hashes return HTTP 401 with a
+generic body (no region hints).
+
+Regional Loop MCPs remain the authority for scopes, billing, and tenant access on forwarded
+MCP requests.
 
 ## Tool names
 
@@ -44,13 +58,17 @@ human-readable backend label for discovery.
 
 ```text
 MCP_GATEWAY_BEARER_TOKEN=
-DEFAULT_REGION=us
+MCP_GATEWAY_INTERNAL_SECRET=
+REGION_LOOKUP_CACHE_TTL_MS=60000
+REGION_LOOKUP_TIMEOUT_MS=3000
 ENABLED_BACKENDS=loop
 LOOP_MCP_URL_US=https://loop.us.twiniti.ai/mcp
 LOOP_MCP_URL_EU=https://loop.eu.twiniti.ai/mcp
 LOOP_MCP_URL_UK=https://loop.uk.twiniti.ai/mcp
 MCP_BACKEND_TIMEOUT_MS=30000
 ```
+
+`MCP_GATEWAY_INTERNAL_SECRET` must match the same variable on every regional Loop API service.
 
 ## Connector plugin migration
 

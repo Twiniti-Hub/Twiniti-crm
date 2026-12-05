@@ -10,6 +10,7 @@ import { assertProductionApiConfiguration, hasHexclaveServerConfiguration, loadE
 import { ensureBootstrapOrg, getDb, getPool, scopedDb } from "@twiniti/db";
 import { registerAuthHook, requireActor, requireSuperAdmin } from "./auth-hook.js";
 import { registerMcpRoutes } from "./mcp.js";
+import { registerMcpGatewayInternalRoutes } from "./routes/mcp-gateway-internal.js";
 import { registerBillingRoutes } from "./routes/billing.js";
 import { registerBoardRoutes } from "./routes/boards.js";
 import { registerCrmRoutes } from "./routes/crm.js";
@@ -71,6 +72,7 @@ await app.register(rawBody, {
 });
 
 registerAuthHook(app, db, env, pool);
+registerMcpGatewayInternalRoutes(app, db, env);
 
 app.get("/health", async () => ({
   status: "ok",
