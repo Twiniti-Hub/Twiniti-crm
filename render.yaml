@@ -244,12 +244,14 @@ services:
         value: production
       - key: DEPLOYMENT_ENV
         value: development
-      - key: DEFAULT_REGION
-        value: us
       - key: ENABLED_BACKENDS
         value: loop
       - key: MCP_GATEWAY_BEARER_TOKEN
         sync: false
+      - key: MCP_GATEWAY_INTERNAL_SECRET
+        sync: false
+      - key: REGION_LOOKUP_CACHE_TTL_MS
+        value: "60000"
       - key: LOOP_MCP_URL_US
         sync: false
       - key: LOOP_MCP_URL_EU

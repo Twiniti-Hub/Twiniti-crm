@@ -21,7 +21,8 @@ const envSchema = z.object({
   PORT: z.coerce.number().int().positive().default(10000),
   DEPLOYMENT_ENV: z.enum(["development", "production"]).default("development"),
   MCP_GATEWAY_BEARER_TOKEN: z.string().min(16).optional(),
-  DEFAULT_REGION: z.enum(REGION_CODES).default("us"),
+  MCP_GATEWAY_INTERNAL_SECRET: z.string().min(16).optional(),
+  REGION_LOOKUP_CACHE_TTL_MS: z.coerce.number().int().positive().max(300_000).default(60_000),
   ENABLED_BACKENDS: z.string().optional(),
   LOOP_MCP_URL_US: z.string().url(),
   LOOP_MCP_URL_EU: z.string().url(),
@@ -45,6 +46,9 @@ export function loadGatewayEnv(source: NodeJS.ProcessEnv = process.env): Gateway
 
   if (raw.DEPLOYMENT_ENV === "production" && !raw.MCP_GATEWAY_BEARER_TOKEN) {
     throw new Error("MCP_GATEWAY_BEARER_TOKEN is required when DEPLOYMENT_ENV=production");
+  }
+  if (raw.DEPLOYMENT_ENV === "production" && !raw.MCP_GATEWAY_INTERNAL_SECRET) {
+    throw new Error("MCP_GATEWAY_INTERNAL_SECRET is required when DEPLOYMENT_ENV=production");
   }
 
   return { ...raw, enabledBackends, loopUrls };

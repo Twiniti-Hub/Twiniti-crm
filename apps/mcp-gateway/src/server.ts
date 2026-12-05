@@ -13,7 +13,7 @@ app.get("/health", async () => ({
   service: "twiniti-mcp-gateway",
   environment: env.DEPLOYMENT_ENV,
   enabledBackends: env.enabledBackends,
-  defaultRegion: env.DEFAULT_REGION
+  regionRouting: "loop-agent-token"
 }));
 
 function writeTransportError(
@@ -39,8 +39,13 @@ app.route({
       return reply.code(401).send({ jsonrpc: "2.0", id: null, error: { code: -32001, message: "Unauthorized" } });
     }
 
+    const built = await buildRequestContext(request, env);
+    if ("error" in built) {
+      return reply.code(401).send({ error: "Unauthorized" });
+    }
+
     const contextHolder: { current: GatewayRequestContext } = {
-      current: buildRequestContext(request, env)
+      current: built.context
     };
     reply.hijack();
 
@@ -57,7 +62,12 @@ app.route({
 
     try {
       await server.connect(transport);
-      contextHolder.current = buildRequestContext(request, env);
+      const refreshed = await buildRequestContext(request, env);
+      if ("error" in refreshed) {
+        writeTransportError(reply, new Error("Unauthorized"));
+        return;
+      }
+      contextHolder.current = refreshed.context;
       await transport.handleRequest(request.raw, reply.raw, request.body);
     } catch (error) {
       request.log.error(error, "MCP gateway request failed");
