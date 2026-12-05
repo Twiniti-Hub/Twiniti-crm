@@ -68,6 +68,8 @@ services:
         sync: false
       - key: MCP_GATEWAY_OAUTH_JWKS_URL
         sync: false
+      - key: MCP_GATEWAY_INTERNAL_SECRET
+        sync: false
 
   - type: web
     name: twiniti-crm-prod-api-eu
@@ -138,6 +140,8 @@ services:
         sync: false
       - key: MCP_GATEWAY_OAUTH_JWKS_URL
         sync: false
+      - key: MCP_GATEWAY_INTERNAL_SECRET
+        sync: false
 
   - type: web
     name: twiniti-crm-prod-api-uk
@@ -207,6 +211,8 @@ services:
       - key: MCP_GATEWAY_OAUTH_ISSUER
         sync: false
       - key: MCP_GATEWAY_OAUTH_JWKS_URL
+        sync: false
+      - key: MCP_GATEWAY_INTERNAL_SECRET
         sync: false
 
   - type: web
