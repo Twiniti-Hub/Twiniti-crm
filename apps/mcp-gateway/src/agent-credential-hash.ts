@@ -1,6 +1,5 @@
 import { createHash } from "node:crypto";
 
-/** Must match `hashCredential` in packages/db/src/jobs.ts (SHA-256 hex). */
 export function hashAgentCredential(raw: string): string {
   return createHash("sha256").update(raw).digest("hex");
 }

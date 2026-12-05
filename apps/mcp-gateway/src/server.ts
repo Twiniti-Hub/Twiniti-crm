@@ -3,6 +3,7 @@ import Fastify from "fastify";
 import { createGatewayMcpServer } from "./gateway-server.js";
 import { loadGatewayEnv } from "./env.js";
 import { buildRequestContext, resolveGatewayBearer } from "./request-context.js";
+import { sendGatewayUnauthorized, writeTransportError } from "./gateway-http.js";
 import type { GatewayRequestContext } from "./types.js";
 
 const env = loadGatewayEnv();
@@ -15,21 +16,6 @@ app.get("/health", async () => ({
   enabledBackends: env.enabledBackends,
   regionRouting: "loop-agent-token"
 }));
-
-function writeTransportError(
-  reply: { raw: { headersSent: boolean; writeHead: (statusCode: number, headers: Record<string, string>) => void; end: (body: string) => void } },
-  error: unknown
-) {
-  if (reply.raw.headersSent) return;
-  reply.raw.writeHead(500, { "content-type": "application/json" });
-  reply.raw.end(
-    JSON.stringify({
-      jsonrpc: "2.0",
-      id: null,
-      error: { code: -32603, message: error instanceof Error ? error.message : "Internal server error" }
-    })
-  );
-}
 
 app.route({
   method: ["GET", "POST", "DELETE"],
@@ -64,7 +50,7 @@ app.route({
       await server.connect(transport);
       const refreshed = await buildRequestContext(request, env);
       if ("error" in refreshed) {
-        writeTransportError(reply, new Error("Unauthorized"));
+        sendGatewayUnauthorized(reply);
         return;
       }
       contextHolder.current = refreshed.context;

@@ -52,6 +52,7 @@ const testEnv: GatewayEnv = {
   MCP_GATEWAY_BEARER_TOKEN: "gateway-test-token-16chars",
   MCP_GATEWAY_INTERNAL_SECRET: "test-internal-secret-16",
   REGION_LOOKUP_CACHE_TTL_MS: 60_000,
+  REGION_LOOKUP_TIMEOUT_MS: 3_000,
   ENABLED_BACKENDS: "loop",
   LOOP_MCP_URL_US: "http://127.0.0.1:1/mcp",
   LOOP_MCP_URL_EU: "http://127.0.0.1:1/mcp",

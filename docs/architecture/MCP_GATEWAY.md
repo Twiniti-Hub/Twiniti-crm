@@ -34,9 +34,13 @@ is present, the gateway SHA-256-hashes the agent token (same algorithm as Loopâ€
 to each regional Loop (`POST /internal/mcp-gateway/agent-credential-lookup` on the host
 implied by `LOOP_MCP_URL_<REGION>`).
 
-Design: **A2 fan-out** with a short TTL cache of positive lookups only (`REGION_LOOKUP_CACHE_TTL_MS`,
-default 60s). Revokes take effect after at most one cache TTL. Unknown hashes and ambiguous
-multi-region matches return HTTP 401 with a generic body (no region hints).
+Design: **A2 fan-out** with a dedicated lookup timeout (`REGION_LOOKUP_TIMEOUT_MS`, default 3s)
+and a short TTL cache of positive lookups only (`REGION_LOOKUP_CACHE_TTL_MS`, default 60s).
+The gateway resolves on the first `204` without waiting for slower regions. Ambiguity (`401`)
+applies when two regions have already returned `204` at decision time; because agent tokens are
+256-bit random values, a late second hit after early resolve is treated as best-effort negligible
+risk. Revokes take effect after at most one cache TTL. Unknown hashes return HTTP 401 with a
+generic body (no region hints).
 
 Regional Loop MCPs remain the authority for scopes, billing, and tenant access on forwarded
 MCP requests.
@@ -56,6 +60,7 @@ human-readable backend label for discovery.
 MCP_GATEWAY_BEARER_TOKEN=
 MCP_GATEWAY_INTERNAL_SECRET=
 REGION_LOOKUP_CACHE_TTL_MS=60000
+REGION_LOOKUP_TIMEOUT_MS=3000
 ENABLED_BACKENDS=loop
 LOOP_MCP_URL_US=https://loop.us.twiniti.ai/mcp
 LOOP_MCP_URL_EU=https://loop.eu.twiniti.ai/mcp

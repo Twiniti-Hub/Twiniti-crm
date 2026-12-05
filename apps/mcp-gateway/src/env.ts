@@ -23,6 +23,7 @@ const envSchema = z.object({
   MCP_GATEWAY_BEARER_TOKEN: z.string().min(16).optional(),
   MCP_GATEWAY_INTERNAL_SECRET: z.string().min(16).optional(),
   REGION_LOOKUP_CACHE_TTL_MS: z.coerce.number().int().positive().max(300_000).default(60_000),
+  REGION_LOOKUP_TIMEOUT_MS: z.coerce.number().int().positive().max(30_000).default(3_000),
   ENABLED_BACKENDS: z.string().optional(),
   LOOP_MCP_URL_US: z.string().url(),
   LOOP_MCP_URL_EU: z.string().url(),

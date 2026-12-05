@@ -4,6 +4,7 @@ import type { GatewayEnv } from "./env.js";
 import { REGION_CODES, type RegionCode } from "./types.js";
 
 export const REGION_LOOKUP_CACHE_TTL_MS = 60_000;
+const POSITIVE_CACHE_MAX_ENTRIES = 10_000;
 
 type LookupFetch = typeof fetch;
 
@@ -29,6 +30,12 @@ function readCache(credentialHash: string, now: number): RegionCode | undefined 
 }
 
 function writeCache(credentialHash: string, region: RegionCode, now: number, ttlMs: number): void {
+  if (positiveCache.has(credentialHash)) {
+    positiveCache.delete(credentialHash);
+  } else if (positiveCache.size >= POSITIVE_CACHE_MAX_ENTRIES) {
+    const oldest = positiveCache.keys().next().value;
+    if (oldest) positiveCache.delete(oldest);
+  }
   positiveCache.set(credentialHash, { region, expiresAt: now + ttlMs });
 }
 
@@ -40,7 +47,7 @@ async function regionOwnsCredentialHash(
 ): Promise<boolean> {
   const lookupUrl = loopAgentCredentialLookupUrl(env.loopUrls[region]);
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), env.MCP_BACKEND_TIMEOUT_MS);
+  const timeout = setTimeout(() => controller.abort(), env.REGION_LOOKUP_TIMEOUT_MS);
   try {
     const response = await lookupFetch(lookupUrl, {
       method: "POST",
@@ -78,18 +85,42 @@ export async function resolveRegionFromLoopAgentToken(
     return { ok: false, reason: "unknown" };
   }
 
-  const matches: RegionCode[] = [];
-  await Promise.all(
-    REGION_CODES.map(async (region) => {
-      if (await regionOwnsCredentialHash(env, region, credentialHash, lookupFetch)) {
-        matches.push(region);
-      }
-    })
-  );
+  return new Promise((resolve) => {
+    let hits: RegionCode[] = [];
+    let pending = REGION_CODES.length;
+    let settled = false;
 
-  if (matches.length === 1) {
-    writeCache(credentialHash, matches[0]!, now, env.REGION_LOOKUP_CACHE_TTL_MS);
-    return { ok: true, region: matches[0]! };
-  }
-  return { ok: false, reason: matches.length === 0 ? "unknown" : "ambiguous" };
+    const finish = (result: RegionResolution) => {
+      if (settled) return;
+      settled = true;
+      resolve(result);
+    };
+
+    const considerSuccess = () => {
+      if (settled) return;
+      if (hits.length >= 2) {
+        finish({ ok: false, reason: "ambiguous" });
+        return;
+      }
+      if (hits.length === 1) {
+        writeCache(credentialHash, hits[0]!, now, env.REGION_LOOKUP_CACHE_TTL_MS);
+        finish({ ok: true, region: hits[0]! });
+      }
+    };
+
+    for (const region of REGION_CODES) {
+      void regionOwnsCredentialHash(env, region, credentialHash, lookupFetch).then((owns) => {
+        if (settled) return;
+        pending -= 1;
+        if (owns) {
+          hits.push(region);
+          queueMicrotask(considerSuccess);
+          return;
+        }
+        if (pending === 0 && hits.length === 0) {
+          finish({ ok: false, reason: "unknown" });
+        }
+      });
+    }
+  });
 }

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { after, before, describe, it } from "node:test";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
-import { clearRegionLookupCache } from "./region-resolver.js";
+import { clearRegionLookupCache, resolveRegionFromLoopAgentToken } from "./region-resolver.js";
 import { createGatewayMcpServer } from "./gateway-server.js";
 import { buildRequestContext } from "./request-context.js";
 import type { GatewayEnv } from "./env.js";
@@ -82,6 +82,7 @@ before(async () => {
     MCP_GATEWAY_BEARER_TOKEN: "gateway-test-token-16chars",
     MCP_GATEWAY_INTERNAL_SECRET: internalSecret,
     REGION_LOOKUP_CACHE_TTL_MS: 60_000,
+    REGION_LOOKUP_TIMEOUT_MS: 3_000,
     ENABLED_BACKENDS: "loop",
     LOOP_MCP_URL_US: loopUrls.us,
     LOOP_MCP_URL_EU: loopUrls.eu,
@@ -159,6 +160,20 @@ describe("gateway region from loop agent token", () => {
     assert.match(text, /"region":"us"/);
   });
 
+  it("returns 401 when the gateway internal secret is unset", async () => {
+    const savedSecret = env.MCP_GATEWAY_INTERNAL_SECRET;
+    env.MCP_GATEWAY_INTERNAL_SECRET = undefined;
+    clearRegionLookupCache();
+
+    const { response, payload } = await postGateway(
+      { "x-twiniti-backend-loop": `Bearer ${agentToken}` },
+      { jsonrpc: "2.0", id: 9, method: "tools/list" }
+    );
+    env.MCP_GATEWAY_INTERNAL_SECRET = savedSecret;
+    assert.equal(response.status, 401);
+    assert.deepEqual(payload, { error: "Unauthorized" });
+  });
+
   it("returns 401 for unknown tokens", async () => {
     ownership.us = false;
     ownership.eu = false;
@@ -174,17 +189,24 @@ describe("gateway region from loop agent token", () => {
   });
 
   it("returns 401 when lookup is ambiguous", async () => {
+    clearRegionLookupCache();
     ownership.us = true;
     ownership.eu = true;
     ownership.uk = false;
-    clearRegionLookupCache();
 
-    const { response, payload } = await postGateway(
-      { "x-twiniti-backend-loop": `Bearer ${agentToken}` },
-      { jsonrpc: "2.0", id: 5, method: "tools/list" }
-    );
-    assert.equal(response.status, 401);
-    assert.deepEqual(payload, { error: "Unauthorized" });
+    const resolution = await resolveRegionFromLoopAgentToken(env, agentToken, {
+      lookupFetch: async (input) => {
+        const url = input.toString();
+        const port = Number(/127\.0\.0\.1:(\d+)/.exec(url)?.[1]);
+        const region = (["us", "eu", "uk"] as const).find((code) => {
+          const addr = regionalServers[code].address() as { port: number };
+          return addr.port === port;
+        });
+        if (!region || !ownership[region]) return new Response(null, { status: 404 });
+        return new Response(null, { status: 204 });
+      }
+    });
+    assert.deepEqual(resolution, { ok: false, reason: "ambiguous" });
   });
 
   it("returns 401 for revoked tokens after cache TTL", async () => {

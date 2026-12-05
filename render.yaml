@@ -252,6 +252,8 @@ services:
         sync: false
       - key: REGION_LOOKUP_CACHE_TTL_MS
         value: "60000"
+      - key: REGION_LOOKUP_TIMEOUT_MS
+        value: "3000"
       - key: LOOP_MCP_URL_US
         sync: false
       - key: LOOP_MCP_URL_EU
