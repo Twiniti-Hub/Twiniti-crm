@@ -1,5 +1,7 @@
+import { oauthScopesForTool } from "@twiniti/contracts";
 import type { BackendId, BackendTool, GatewayRequestContext, RegionCode } from "./types.js";
 import type { GatewayEnv } from "./env.js";
+import { proxyInternalMcp } from "./oauth/regional-client.js";
 
 const MCP_PROTOCOL = "2025-06-18";
 
@@ -25,14 +27,55 @@ function authorizationForBackend(context: GatewayRequestContext, backendId: Back
   return context.backendAuth[backendId];
 }
 
+async function postOAuthInternalJsonRpc(
+  env: GatewayEnv,
+  context: GatewayRequestContext,
+  method: string,
+  params: unknown,
+  id: number
+): Promise<unknown> {
+  if (!context.oauth) {
+    throw new Error("OAuth context is required");
+  }
+  const body = JSON.stringify({ jsonrpc: "2.0", id, method, params });
+  const response = await proxyInternalMcp(
+    env,
+    context.oauth.region,
+    context.oauth.grantId,
+    context.oauth.scopes.join(" "),
+    {
+      method: "POST",
+      headers: { ...JSON_RPC_HEADERS },
+      body
+    }
+  );
+  const payload = (await response.json()) as JsonRpcResponse;
+  if (!response.ok) {
+    if (response.status === 403) {
+      const error = new Error(payload.error?.message ?? "Forbidden") as Error & { statusCode: number };
+      error.statusCode = 403;
+      throw error;
+    }
+    throw new Error(payload.error?.message ?? `Backend MCP HTTP ${response.status}`);
+  }
+  if (payload.error) {
+    throw new Error(payload.error.message ?? "Backend MCP error");
+  }
+  return payload.result;
+}
+
 export async function postJsonRpc(
   env: GatewayEnv,
   url: string,
   authorization: string | undefined,
   method: string,
   params: unknown,
-  id: number
+  id: number,
+  context?: GatewayRequestContext
 ): Promise<unknown> {
+  if (context?.authMode === "oauth") {
+    return postOAuthInternalJsonRpc(env, context, method, params, id);
+  }
   if (!authorization) {
     throw new Error(`Missing credentials for backend request (${method})`);
   }
@@ -67,12 +110,18 @@ export async function listBackendTools(
   context: GatewayRequestContext,
   rpcId: number
 ): Promise<BackendTool[]> {
+  if (context.authMode === "oauth") {
+    const result = (await postOAuthInternalJsonRpc(env, context, "tools/list", {}, rpcId)) as {
+      tools?: BackendTool[];
+    };
+    return result.tools ?? [];
+  }
   const url = backendUrl(env, backendId, context.region);
   if (!url) return [];
   const auth = authorizationForBackend(context, backendId);
   if (!auth) return [];
 
-  const result = (await postJsonRpc(env, url, auth, "tools/list", {}, rpcId)) as {
+  const result = (await postJsonRpc(env, url, auth, "tools/list", {}, rpcId, context)) as {
     tools?: BackendTool[];
   };
   return result.tools ?? [];
@@ -86,15 +135,30 @@ export async function callBackendTool(
   context: GatewayRequestContext,
   rpcId: number
 ): Promise<unknown> {
-  const url = backendUrl(env, backendId, context.region);
-  if (!url) throw new Error(`Backend "${backendId}" is not configured for region ${context.region}`);
-  const auth = authorizationForBackend(context, backendId);
-  return postJsonRpc(
-    env,
-    url,
-    auth,
-    "tools/call",
-    { name: toolName, arguments: args },
-    rpcId
-  );
+  if (context.authMode !== "oauth") {
+    const url = backendUrl(env, backendId, context.region);
+    if (!url) throw new Error(`Backend "${backendId}" is not configured for region ${context.region}`);
+    const auth = authorizationForBackend(context, backendId);
+    return postJsonRpc(
+      env,
+      url,
+      auth,
+      "tools/call",
+      { name: toolName, arguments: args },
+      rpcId,
+      context
+    );
+  }
+
+  const requiredScopes = oauthScopesForTool(toolName);
+  for (const scope of requiredScopes) {
+    if (!context.oauth?.scopes.includes(scope)) {
+      const error = new Error(`Missing required scope: ${scope}`) as Error & { statusCode: number; requiredScope: string };
+      error.statusCode = 403;
+      error.requiredScope = scope;
+      throw error;
+    }
+  }
+
+  return postOAuthInternalJsonRpc(env, context, "tools/call", { name: toolName, arguments: args }, rpcId);
 }

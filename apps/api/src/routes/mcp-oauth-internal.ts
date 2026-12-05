@@ -44,9 +44,12 @@ const refreshBodySchema = z.object({
   resource: z.string().min(1).max(2048).optional()
 });
 
-const revokeGrantBodySchema = z.object({
-  grantId: z.string().uuid()
-});
+const revokeGrantBodySchema = z
+  .object({
+    grantId: z.string().uuid().optional(),
+    refreshToken: z.string().min(1).max(512).optional()
+  })
+  .refine((value) => Boolean(value.grantId || value.refreshToken), { message: "grantId or refreshToken required" });
 
 export type McpOauthInternalDeps = {
   store?: McpOauthStore;
@@ -243,8 +246,16 @@ export function registerMcpOauthInternalRoutes(
   app.post("/internal/mcp-gateway/oauth/revoke-grant", async (request, reply) => {
     if (!authorizeInternal(request, reply, env)) return reply;
     const parsed = revokeGrantBodySchema.safeParse(request.body);
-    if (!parsed.success) return oauthError(reply, 400, "invalid_request", "grantId is required");
-    await store.revokeGrant(parsed.data.grantId);
+    if (!parsed.success) return oauthError(reply, 400, "invalid_request", "grantId or refreshToken is required");
+    if (parsed.data.grantId) {
+      await store.revokeGrant(parsed.data.grantId);
+    } else if (parsed.data.refreshToken) {
+      if (parseRegionPrefixedToken(parsed.data.refreshToken)?.region !== region) {
+        return reply.code(204).send();
+      }
+      const tokenRow = await store.findRefreshToken(hashOpaqueToken(parsed.data.refreshToken));
+      if (tokenRow) await store.revokeGrant(tokenRow.grantId);
+    }
     return reply.code(204).send();
   });
 

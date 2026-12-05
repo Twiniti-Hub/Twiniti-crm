@@ -28,12 +28,25 @@ const envSchema = z.object({
   LOOP_MCP_URL_US: z.string().url(),
   LOOP_MCP_URL_EU: z.string().url(),
   LOOP_MCP_URL_UK: z.string().url(),
-  MCP_BACKEND_TIMEOUT_MS: z.coerce.number().int().positive().default(30_000)
+  MCP_BACKEND_TIMEOUT_MS: z.coerce.number().int().positive().default(30_000),
+  MCP_OAUTH_ISSUER: z.string().url().optional(),
+  MCP_OAUTH_RESOURCE: z.string().url().optional(),
+  MCP_OAUTH_CONSENT_URL: z.string().url().optional(),
+  MCP_OAUTH_SIGNING_PRIVATE_JWK: z.string().optional(),
+  MCP_OAUTH_SIGNING_KID: z.string().optional(),
+  MCP_OAUTH_ACCESS_TOKEN_TTL_SECONDS: z.coerce.number().int().positive().max(3600).default(900),
+  MCP_OAUTH_CONSENT_REQUEST_TTL_SECONDS: z.coerce.number().int().positive().max(3600).default(600),
+  MCP_OAUTH_ASSERTION_TTL_SECONDS: z.coerce.number().int().positive().max(300).default(60),
+  OPENAI_APPS_CHALLENGE_TOKEN: z.string().optional(),
+  MCP_OAUTH_LEGACY_SUNSET_HTTP_DATE: z.string().optional()
 });
 
 export type GatewayEnv = z.infer<typeof envSchema> & {
   enabledBackends: BackendId[];
   loopUrls: Record<RegionCode, string>;
+  MCP_OAUTH_ISSUER: string;
+  MCP_OAUTH_RESOURCE: string;
+  MCP_OAUTH_CONSENT_URL: string;
 };
 
 export function loadGatewayEnv(source: NodeJS.ProcessEnv = process.env): GatewayEnv {
@@ -52,5 +65,16 @@ export function loadGatewayEnv(source: NodeJS.ProcessEnv = process.env): Gateway
     throw new Error("MCP_GATEWAY_INTERNAL_SECRET is required when DEPLOYMENT_ENV=production");
   }
 
-  return { ...raw, enabledBackends, loopUrls };
+  const issuer = raw.MCP_OAUTH_ISSUER ?? "http://127.0.0.1:10000";
+  const resource = raw.MCP_OAUTH_RESOURCE ?? issuer;
+  const consentUrl = raw.MCP_OAUTH_CONSENT_URL ?? "http://127.0.0.1:5173/oauth/consent";
+
+  return {
+    ...raw,
+    enabledBackends,
+    loopUrls,
+    MCP_OAUTH_ISSUER: issuer,
+    MCP_OAUTH_RESOURCE: resource,
+    MCP_OAUTH_CONSENT_URL: consentUrl
+  };
 }

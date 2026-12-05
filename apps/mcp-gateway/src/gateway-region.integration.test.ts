@@ -5,7 +5,7 @@ import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/
 import { clearRegionLookupCache, resolveRegionFromLoopAgentToken } from "./region-resolver.js";
 import { createGatewayMcpServer } from "./gateway-server.js";
 import { buildRequestContext } from "./request-context.js";
-import type { GatewayEnv } from "./env.js";
+import { loadGatewayEnv, type GatewayEnv } from "./env.js";
 import { hashAgentCredential } from "./agent-credential-hash.js";
 
 const internalSecret = "test-internal-secret-16";
@@ -76,21 +76,17 @@ before(async () => {
     loopUrls[region] = `http://127.0.0.1:${port}/mcp`;
   }
 
-  env = {
-    PORT: 0,
-    DEPLOYMENT_ENV: "development",
+  env = loadGatewayEnv({
     MCP_GATEWAY_BEARER_TOKEN: "gateway-test-token-16chars",
     MCP_GATEWAY_INTERNAL_SECRET: internalSecret,
-    REGION_LOOKUP_CACHE_TTL_MS: 60_000,
-    REGION_LOOKUP_TIMEOUT_MS: 3_000,
-    ENABLED_BACKENDS: "loop",
+    REGION_LOOKUP_CACHE_TTL_MS: "60000",
+    REGION_LOOKUP_TIMEOUT_MS: "3000",
     LOOP_MCP_URL_US: loopUrls.us,
     LOOP_MCP_URL_EU: loopUrls.eu,
     LOOP_MCP_URL_UK: loopUrls.uk,
-    MCP_BACKEND_TIMEOUT_MS: 5_000,
-    enabledBackends: ["loop"],
-    loopUrls
-  };
+    MCP_OAUTH_ISSUER: "https://loop-mcp.test",
+    MCP_OAUTH_RESOURCE: "https://loop-mcp.test"
+  });
 
   gatewayServer = createServer(async (request: IncomingMessage, response: ServerResponse) => {
     const chunks: Buffer[] = [];

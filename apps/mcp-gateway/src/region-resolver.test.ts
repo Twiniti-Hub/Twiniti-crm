@@ -2,28 +2,23 @@ import assert from "node:assert/strict";
 import { afterEach, describe, it } from "node:test";
 import { hashAgentCredential } from "./agent-credential-hash.js";
 import { clearRegionLookupCache, resolveRegionFromLoopAgentToken } from "./region-resolver.js";
-import type { GatewayEnv } from "./env.js";
+import { loadGatewayEnv, type GatewayEnv } from "./env.js";
 
 const internalSecret = "test-internal-secret-16";
 const agentToken = "twiniti_agent_aaaaaaaaaaaaaaaaaaaaaaaa";
 const credentialHash = hashAgentCredential(agentToken);
 
 function baseEnv(loopUrls: Record<"us" | "eu" | "uk", string>): GatewayEnv {
-  return {
-    PORT: 0,
-    DEPLOYMENT_ENV: "development",
+  return loadGatewayEnv({
     MCP_GATEWAY_BEARER_TOKEN: "gateway-test-token-16chars",
     MCP_GATEWAY_INTERNAL_SECRET: internalSecret,
-    REGION_LOOKUP_CACHE_TTL_MS: 60_000,
-    REGION_LOOKUP_TIMEOUT_MS: 200,
-    ENABLED_BACKENDS: "loop",
+    REGION_LOOKUP_TIMEOUT_MS: "200",
     LOOP_MCP_URL_US: loopUrls.us,
     LOOP_MCP_URL_EU: loopUrls.eu,
     LOOP_MCP_URL_UK: loopUrls.uk,
-    MCP_BACKEND_TIMEOUT_MS: 5_000,
-    enabledBackends: ["loop"],
-    loopUrls
-  };
+    MCP_OAUTH_ISSUER: "https://loop-mcp.test",
+    MCP_OAUTH_RESOURCE: "https://loop-mcp.test"
+  });
 }
 
 function lookupHandler(owner: Partial<Record<"us" | "eu" | "uk", boolean>>) {

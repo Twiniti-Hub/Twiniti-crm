@@ -1,14 +1,21 @@
+import type { GatewayEnv } from "./env.js";
+import { wwwAuthenticateBearer } from "./oauth/challenge.js";
+
 export type HijackedReply = {
   raw: {
     headersSent: boolean;
     writeHead: (statusCode: number, headers: Record<string, string>) => void;
     end: (body: string) => void;
   };
+  header?: (name: string, value: string) => unknown;
 };
 
-export function sendGatewayUnauthorized(reply: HijackedReply) {
+export function sendGatewayUnauthorized(reply: HijackedReply, env: GatewayEnv) {
   if (reply.raw.headersSent) return;
-  reply.raw.writeHead(401, { "content-type": "application/json" });
+  reply.raw.writeHead(401, {
+    "content-type": "application/json",
+    "www-authenticate": wwwAuthenticateBearer(env)
+  });
   reply.raw.end(JSON.stringify({ error: "Unauthorized" }));
 }
 
@@ -22,4 +29,12 @@ export function writeTransportError(reply: HijackedReply, error: unknown) {
       error: { code: -32603, message: error instanceof Error ? error.message : "Internal server error" }
     })
   );
+}
+
+export function legacyDeprecationHeaders(env: GatewayEnv): Record<string, string> {
+  const sunset = env.MCP_OAUTH_LEGACY_SUNSET_HTTP_DATE ?? "Sat, 04 Jan 2026 00:00:00 GMT";
+  return {
+    Deprecation: "true",
+    Sunset: sunset
+  };
 }

@@ -260,6 +260,16 @@ services:
         sync: false
       - key: LOOP_MCP_URL_UK
         sync: false
+      - key: MCP_OAUTH_ISSUER
+        value: https://loop-mcp-dev.twiniti.ai
+      - key: MCP_OAUTH_RESOURCE
+        value: https://loop-mcp-dev.twiniti.ai
+      - key: MCP_OAUTH_CONSENT_URL
+        value: https://loop-dev.twiniti.ai/oauth/consent
+      - key: MCP_OAUTH_SIGNING_PRIVATE_JWK
+        sync: false
+      - key: MCP_OAUTH_SIGNING_KID
+        value: gateway-oauth-dev-1
 
   - type: web
     name: twiniti-billing-gateway-dev

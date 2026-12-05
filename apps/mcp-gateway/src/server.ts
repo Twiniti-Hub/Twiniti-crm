@@ -2,32 +2,51 @@ import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/
 import Fastify from "fastify";
 import { createGatewayMcpServer } from "./gateway-server.js";
 import { loadGatewayEnv } from "./env.js";
-import { buildRequestContext, resolveGatewayBearer } from "./request-context.js";
-import { sendGatewayUnauthorized, writeTransportError } from "./gateway-http.js";
+import { buildRequestContext, resolveGatewayAuthorization } from "./request-context.js";
+import { legacyDeprecationHeaders, sendGatewayUnauthorized, writeTransportError } from "./gateway-http.js";
+import { registerOAuthRoutes } from "./oauth/register-routes.js";
+import { wwwAuthenticateBearer } from "./oauth/challenge.js";
 import type { GatewayRequestContext } from "./types.js";
 
 const env = loadGatewayEnv();
 const app = Fastify({ logger: true });
+
+registerOAuthRoutes(app, env);
 
 app.get("/health", async () => ({
   status: "ok",
   service: "twiniti-mcp-gateway",
   environment: env.DEPLOYMENT_ENV,
   enabledBackends: env.enabledBackends,
-  regionRouting: "loop-agent-token"
+  regionRouting: "loop-agent-token-or-oauth",
+  oauthIssuer: env.MCP_OAUTH_ISSUER,
+  oauthResource: env.MCP_OAUTH_RESOURCE
 }));
 
 app.route({
   method: ["GET", "POST", "DELETE"],
   url: "/mcp",
   handler: async (request, reply) => {
-    if (!resolveGatewayBearer(request, env)) {
-      return reply.code(401).send({ jsonrpc: "2.0", id: null, error: { code: -32001, message: "Unauthorized" } });
+    const auth = await resolveGatewayAuthorization(request, env);
+    if (!auth.ok) {
+      return reply
+        .code(401)
+        .header("www-authenticate", wwwAuthenticateBearer(env))
+        .send({ jsonrpc: "2.0", id: null, error: { code: -32001, message: "Unauthorized" } });
     }
 
     const built = await buildRequestContext(request, env);
     if ("error" in built) {
-      return reply.code(401).send({ error: "Unauthorized" });
+      return reply
+        .code(401)
+        .header("www-authenticate", wwwAuthenticateBearer(env))
+        .send({ error: "Unauthorized" });
+    }
+
+    if (auth.legacy) {
+      for (const [key, value] of Object.entries(legacyDeprecationHeaders(env))) {
+        void reply.header(key, value);
+      }
     }
 
     const contextHolder: { current: GatewayRequestContext } = {
@@ -50,7 +69,7 @@ app.route({
       await server.connect(transport);
       const refreshed = await buildRequestContext(request, env);
       if ("error" in refreshed) {
-        sendGatewayUnauthorized(reply);
+        sendGatewayUnauthorized(reply, env);
         return;
       }
       contextHolder.current = refreshed.context;
