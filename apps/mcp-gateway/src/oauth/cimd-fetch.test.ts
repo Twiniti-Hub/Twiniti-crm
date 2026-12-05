@@ -89,9 +89,48 @@ describe("fetchCimdClientDocument", () => {
     assert.equal(client, null);
   });
 
-  it("rejects non-https client metadata URLs", async () => {
-    const client = await fetchCimdClientDocument("http://client-metadata.example/oauth-client.json");
+  it("rejects non-https client metadata URLs before fetch even when DNS is public", async () => {
+    let fetched = false;
+    const client = await fetchCimdClientDocument("http://client-metadata.example/oauth-client.json", {
+      dnsLookup: async () => [{ address: "93.184.216.34" }],
+      httpsFetch: async () => {
+        fetched = true;
+        return new Response("{}", { status: 200 });
+      }
+    });
     assert.equal(client, null);
+    assert.equal(fetched, false);
+  });
+
+  it("rejects metadata URLs with embedded userinfo before DNS lookup", async () => {
+    let fetched = false;
+    const client = await fetchCimdClientDocument("https://user:pass@client-metadata.example/oauth-client.json", {
+      dnsLookup: async () => [{ address: "93.184.216.34" }],
+      httpsFetch: async () => {
+        fetched = true;
+        return new Response("{}", { status: 200 });
+      }
+    });
+    assert.equal(client, null);
+    assert.equal(fetched, false);
+  });
+
+  it("rejects bracketed IPv6 literal hosts before fetch", async () => {
+    const publicDns = async () => [{ address: "93.184.216.34" }];
+    let fetched = false;
+    const httpsFetch = async () => {
+      fetched = true;
+      return new Response("{}", { status: 200 });
+    };
+    assert.equal(
+      await fetchCimdClientDocument("https://[::1]/oauth-client.json", { dnsLookup: publicDns, httpsFetch }),
+      null
+    );
+    assert.equal(
+      await fetchCimdClientDocument("https://[::ffff:127.0.0.1]/oauth-client.json", { dnsLookup: publicDns, httpsFetch }),
+      null
+    );
+    assert.equal(fetched, false);
   });
 
   it("aborts chunked responses that exceed the byte cap without Content-Length", async () => {

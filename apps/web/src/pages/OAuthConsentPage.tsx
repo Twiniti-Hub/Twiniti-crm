@@ -3,6 +3,7 @@ import { translateLabel as t, useLanguage } from "../lib/i18n";
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router";
 import { api } from "../lib/api";
+import { normalizeRegionalApiBase } from "../lib/oauthConsentRegionalApi";
 import type { Me } from "../lib/me";
 import { MCP_OAUTH_SCOPES_SUPPORTED, type McpOAuthScope } from "@twiniti/contracts";
 
@@ -67,10 +68,14 @@ export function OAuthConsentPage() {
         if (typed.errorCode !== "wrong_home_region" || !typed.errorDetails?.regionalApiBase) {
           throw error;
         }
+        const regionalApiBase = normalizeRegionalApiBase(typed.errorDetails.regionalApiBase);
+        if (!regionalApiBase) {
+          throw new Error(t("This workspace must be approved on its home region, but that region is not configured for this app build."));
+        }
         res = await api("/api/v1/mcp-oauth/consent/approve", {
           method: "POST",
           body: payload,
-          baseUrl: typed.errorDetails.regionalApiBase
+          baseUrl: regionalApiBase
         });
       }
       const redirectUrl = (res.data as { redirectUrl?: string }).redirectUrl;

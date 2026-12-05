@@ -66,6 +66,18 @@ services:
         sync: false
       - key: BOOTSTRAP_OWNER_SUBJECT
         sync: false
+      - key: REGIONAL_APP_URL_US
+        value: https://twiniti-crm-dev-us.onrender.com
+      - key: REGIONAL_APP_URL_EU
+        value: https://twiniti-crm-dev-eu.onrender.com
+      - key: REGIONAL_APP_URL_UK
+        value: https://twiniti-crm-dev-uk.onrender.com
+      - key: VITE_REGIONAL_APP_URL_US
+        value: https://twiniti-crm-dev-us.onrender.com
+      - key: VITE_REGIONAL_APP_URL_EU
+        value: https://twiniti-crm-dev-eu.onrender.com
+      - key: VITE_REGIONAL_APP_URL_UK
+        value: https://twiniti-crm-dev-uk.onrender.com
 
   - type: web
     name: twiniti-crm-dev-api-eu
@@ -134,6 +146,18 @@ services:
         sync: false
       - key: BOOTSTRAP_OWNER_SUBJECT
         sync: false
+      - key: REGIONAL_APP_URL_US
+        value: https://twiniti-crm-dev-us.onrender.com
+      - key: REGIONAL_APP_URL_EU
+        value: https://twiniti-crm-dev-eu.onrender.com
+      - key: REGIONAL_APP_URL_UK
+        value: https://twiniti-crm-dev-uk.onrender.com
+      - key: VITE_REGIONAL_APP_URL_US
+        value: https://twiniti-crm-dev-us.onrender.com
+      - key: VITE_REGIONAL_APP_URL_EU
+        value: https://twiniti-crm-dev-eu.onrender.com
+      - key: VITE_REGIONAL_APP_URL_UK
+        value: https://twiniti-crm-dev-uk.onrender.com
 
   - type: web
     name: twiniti-crm-dev-api-uk
@@ -202,6 +226,18 @@ services:
         sync: false
       - key: BOOTSTRAP_OWNER_SUBJECT
         sync: false
+      - key: REGIONAL_APP_URL_US
+        value: https://twiniti-crm-dev-us.onrender.com
+      - key: REGIONAL_APP_URL_EU
+        value: https://twiniti-crm-dev-eu.onrender.com
+      - key: REGIONAL_APP_URL_UK
+        value: https://twiniti-crm-dev-uk.onrender.com
+      - key: VITE_REGIONAL_APP_URL_US
+        value: https://twiniti-crm-dev-us.onrender.com
+      - key: VITE_REGIONAL_APP_URL_EU
+        value: https://twiniti-crm-dev-eu.onrender.com
+      - key: VITE_REGIONAL_APP_URL_UK
+        value: https://twiniti-crm-dev-uk.onrender.com
 
   - type: web
     name: twiniti-crm-dev-landing

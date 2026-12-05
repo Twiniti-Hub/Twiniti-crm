@@ -70,6 +70,12 @@ services:
         sync: false
       - key: MCP_GATEWAY_INTERNAL_SECRET
         sync: false
+      - key: REGIONAL_APP_URL_US
+        sync: false
+      - key: REGIONAL_APP_URL_EU
+        sync: false
+      - key: REGIONAL_APP_URL_UK
+        sync: false
 
   - type: web
     name: twiniti-crm-prod-api-eu
@@ -142,6 +148,12 @@ services:
         sync: false
       - key: MCP_GATEWAY_INTERNAL_SECRET
         sync: false
+      - key: REGIONAL_APP_URL_US
+        sync: false
+      - key: REGIONAL_APP_URL_EU
+        sync: false
+      - key: REGIONAL_APP_URL_UK
+        sync: false
 
   - type: web
     name: twiniti-crm-prod-api-uk
@@ -213,6 +225,12 @@ services:
       - key: MCP_GATEWAY_OAUTH_JWKS_URL
         sync: false
       - key: MCP_GATEWAY_INTERNAL_SECRET
+        sync: false
+      - key: REGIONAL_APP_URL_US
+        sync: false
+      - key: REGIONAL_APP_URL_EU
+        sync: false
+      - key: REGIONAL_APP_URL_UK
         sync: false
 
   - type: web

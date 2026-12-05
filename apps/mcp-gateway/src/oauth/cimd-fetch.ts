@@ -66,18 +66,26 @@ export function isBlockedIpAddress(ip: string): boolean {
   return false;
 }
 
+export function unbracketHostname(hostname: string): string {
+  if (hostname.startsWith("[") && hostname.endsWith("]")) {
+    return hostname.slice(1, -1);
+  }
+  return hostname;
+}
+
 export function hostnameLooksBlocked(hostname: string): boolean {
-  const normalized = hostname.toLowerCase();
-  if (normalized === "localhost" || normalized.endsWith(".localhost")) return true;
-  const asIp = isIP(normalized);
-  if (asIp) return isBlockedIpAddress(normalized);
+  const bare = unbracketHostname(hostname).toLowerCase();
+  if (bare === "localhost" || bare.endsWith(".localhost")) return true;
+  const asIp = isIP(bare);
+  if (asIp) return isBlockedIpAddress(bare);
   return false;
 }
 
 export async function resolveHostAddresses(hostname: string, dns: DnsLookupFn = defaultDnsLookup): Promise<string[] | null> {
+  const bare = unbracketHostname(hostname);
   if (hostnameLooksBlocked(hostname)) return null;
-  const asIp = isIP(hostname);
-  if (asIp) return isBlockedIpAddress(hostname) ? null : [hostname];
+  const asIp = isIP(bare);
+  if (asIp) return isBlockedIpAddress(bare) ? null : [bare];
   try {
     const records = await dns(hostname);
     if (records.length === 0) return null;
@@ -210,6 +218,8 @@ export async function fetchCimdClientDocument(
   } catch {
     return null;
   }
+  if (url.protocol !== "https:") return null;
+  if (url.username || url.password) return null;
   const addresses = await resolveHostAddresses(url.hostname, dns);
   if (!addresses || addresses.length === 0) return null;
   if (!checkRateLimit(url.hostname, now)) return null;
