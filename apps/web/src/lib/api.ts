@@ -22,9 +22,10 @@ export function clearWorkspaceContextId() {
   window.localStorage.removeItem(WORKSPACE_CONTEXT_KEY);
 }
 
-export async function api(path: string, init?: RequestInit) {
-  const headers = new Headers(init?.headers);
-  const hasBody = init?.body !== undefined && init?.body !== null && init?.body !== "";
+export async function api(path: string, init?: RequestInit & { baseUrl?: string }) {
+  const { baseUrl, ...requestInit } = init ?? {};
+  const headers = new Headers(requestInit.headers);
+  const hasBody = requestInit.body !== undefined && requestInit.body !== null && requestInit.body !== "";
   if (hasBody && !headers.has("Content-Type")) {
     headers.set("Content-Type", "application/json");
   }
@@ -35,8 +36,9 @@ export async function api(path: string, init?: RequestInit) {
   if (workspaceId && !headers.has(WORKSPACE_CONTEXT_HEADER)) {
     headers.set(WORKSPACE_CONTEXT_HEADER, workspaceId);
   }
-  const res = await fetch(`${API_BASE}${path}`, {
-    ...init,
+  const base = (baseUrl ?? API_BASE).replace(/\/$/, "");
+  const res = await fetch(`${base}${path}`, {
+    ...requestInit,
     credentials: "include",
     headers
   });
@@ -48,7 +50,10 @@ export async function api(path: string, init?: RequestInit) {
         ? `Duplicate email — existing contact ${json.existing_contact_id ?? "unknown"}`
         : null)
       ?? res.statusText;
-    throw new Error(message);
+    const error = new Error(message) as Error & { errorCode?: string; errorDetails?: unknown };
+    if (json?.error?.code) error.errorCode = String(json.error.code);
+    if (json?.error?.details !== undefined) error.errorDetails = json.error.details;
+    throw error;
   }
   return json;
 }

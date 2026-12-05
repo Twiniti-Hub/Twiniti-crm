@@ -14,6 +14,7 @@ import { scopesFromJson, type Db } from "@twiniti/db";
 import { audit as writeAuditEvent, requireActor, sendError } from "../auth-hook.js";
 import { createGatewayJwtVerifier, type GatewayJwtVerifier } from "../mcp-gateway-jwt.js";
 import { createMcpOauthStore, type McpOauthStore } from "../mcp-oauth-store.js";
+import { regionalAppBaseUrl } from "../regional-app-url.js";
 import { issueRegionalOpaqueToken } from "./mcp-oauth-internal.js";
 
 export const MCP_OAUTH_CODE_TTL_MS = 60 * 1000;
@@ -32,8 +33,17 @@ export type McpOauthConsentDeps = {
   now?: () => Date;
 };
 
-function httpError(statusCode: number, message: string, errorCode?: string) {
-  return Object.assign(new Error(message), { statusCode, ...(errorCode ? { errorCode } : {}) });
+function httpError(
+  statusCode: number,
+  message: string,
+  errorCode?: string,
+  details?: Record<string, unknown>
+) {
+  return Object.assign(new Error(message), {
+    statusCode,
+    ...(errorCode ? { errorCode } : {}),
+    ...(details ? { errorDetails: details } : {})
+  });
 }
 
 export function registerMcpOauthConsentRoutes(
@@ -79,10 +89,12 @@ export function registerMcpOauthConsentRoutes(
       const homeRegion = await store.getOrganizationResidencyRegion(actor.organizationId);
       if (!homeRegion) throw httpError(404, "Workspace not found");
       if (homeRegion !== env.REGION_CODE) {
+        const regionalApiBase = regionalAppBaseUrl(env, homeRegion);
         throw httpError(
           403,
           "Approve this connection on your workspace home region API",
-          "wrong_home_region"
+          "wrong_home_region",
+          regionalApiBase ? { homeRegion, regionalApiBase } : { homeRegion }
         );
       }
 

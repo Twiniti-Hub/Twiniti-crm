@@ -74,6 +74,12 @@ export function loadGatewayEnv(source: NodeJS.ProcessEnv = process.env): Gateway
     if (!raw.MCP_OAUTH_ISSUER) {
       throw new Error("MCP_OAUTH_ISSUER is required when DEPLOYMENT_ENV=production");
     }
+    if (!raw.MCP_OAUTH_RESOURCE) {
+      throw new Error("MCP_OAUTH_RESOURCE is required when DEPLOYMENT_ENV=production");
+    }
+    if (!raw.MCP_OAUTH_CONSENT_URL) {
+      throw new Error("MCP_OAUTH_CONSENT_URL is required when DEPLOYMENT_ENV=production");
+    }
     const productionIssuer = new URL(raw.MCP_OAUTH_ISSUER);
     if (productionIssuer.hostname === "127.0.0.1" || productionIssuer.hostname === "localhost") {
       throw new Error("MCP_OAUTH_ISSUER must not use a loopback host when DEPLOYMENT_ENV=production");

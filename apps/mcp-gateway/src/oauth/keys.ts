@@ -17,6 +17,9 @@ export async function loadGatewaySigningKey(env: GatewayEnv): Promise<GatewaySig
   }
   if (env.MCP_OAUTH_SIGNING_PRIVATE_JWK) {
     const parsed = JSON.parse(env.MCP_OAUTH_SIGNING_PRIVATE_JWK) as JWK;
+    if (env.DEPLOYMENT_ENV === "production" && (typeof parsed.d !== "string" || !parsed.d)) {
+      throw new Error("MCP_OAUTH_SIGNING_PRIVATE_JWK must be a private signing JWK when DEPLOYMENT_ENV=production");
+    }
     const privateKey = (await importJWK(parsed, parsed.alg ?? "ES256")) as CryptoKey;
     const publicJwk = { ...parsed };
     delete publicJwk.d;

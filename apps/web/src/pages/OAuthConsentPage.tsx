@@ -55,10 +55,24 @@ export function OAuthConsentPage() {
     setBusy(true);
     setStatus(null);
     try {
-      const res = await api("/api/v1/mcp-oauth/consent/approve", {
-        method: "POST",
-        body: JSON.stringify({ request, scopes: selected })
-      });
+      const payload = JSON.stringify({ request, scopes: selected });
+      let res;
+      try {
+        res = await api("/api/v1/mcp-oauth/consent/approve", { method: "POST", body: payload });
+      } catch (error) {
+        const typed = error as Error & {
+          errorCode?: string;
+          errorDetails?: { regionalApiBase?: string };
+        };
+        if (typed.errorCode !== "wrong_home_region" || !typed.errorDetails?.regionalApiBase) {
+          throw error;
+        }
+        res = await api("/api/v1/mcp-oauth/consent/approve", {
+          method: "POST",
+          body: payload,
+          baseUrl: typed.errorDetails.regionalApiBase
+        });
+      }
       const redirectUrl = (res.data as { redirectUrl?: string }).redirectUrl;
       if (redirectUrl) {
         window.location.assign(redirectUrl);

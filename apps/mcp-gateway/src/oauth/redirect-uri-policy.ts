@@ -7,7 +7,17 @@ const DCR_REDIRECT_HOST_ALLOWLIST = new Set([
   "127.0.0.1"
 ]);
 
+function cursorMcpCallbackAllowed(uri: string): boolean {
+  try {
+    const parsed = new URL(uri);
+    return parsed.protocol === "cursor:" && parsed.hostname === "anysphere.cursor-mcp" && parsed.pathname === "/oauth/callback";
+  } catch {
+    return false;
+  }
+}
+
 function redirectHostAllowed(uri: string): boolean {
+  if (cursorMcpCallbackAllowed(uri)) return true;
   try {
     const parsed = new URL(uri);
     if (parsed.protocol !== "https:" && parsed.protocol !== "http:") return false;

@@ -164,11 +164,88 @@ describe("MCP OAuth consent approval", () => {
     open = undefined;
   });
 
-  it("rejects approval on a non-home regional API", async () => {
+  it("rejects approval on a non-home regional API with a home-region re-post target", async () => {
     const ctx = await setup();
     open = ctx.app;
     ctx.store.organizationResidencyRegion = "eu";
-    assert.equal((await approve(ctx)).statusCode, 403);
+    const usEnv = {
+      ...env,
+      REGIONAL_APP_URL: "https://api-us.example",
+      REGIONAL_APP_URL_EU: "https://api-eu.example"
+    } as AppEnv;
+    const signer = await createSigner();
+    const verifier = createGatewayJwtVerifier(usEnv, signer.keyResolver);
+    const store = createMemoryStore();
+    store.organizationResidencyRegion = "eu";
+    store.memberships.push(memberOf("member"));
+    const misrouted = Fastify();
+    misrouted.addHook("preHandler", async (request) => {
+      request.actor = userActor;
+    });
+    registerMcpOauthConsentRoutes(misrouted, {} as never, usEnv, {
+      store,
+      verifier,
+      audit: async () => undefined
+    });
+    await misrouted.ready();
+    const requestJwt = await signer.sign(
+      {
+        client_id: CLIENT,
+        client_name: "Claude",
+        redirect_uri: REDIRECT,
+        scope: "contacts:read",
+        state: "xyz",
+        code_challenge: pkceS256Challenge(VERIFIER),
+        code_challenge_method: "S256",
+        resource: RESOURCE
+      },
+      { audience: mcpConsentAudience("us") }
+    );
+    const wrongRegion = await misrouted.inject({
+      method: "POST",
+      url: "/api/v1/mcp-oauth/consent/approve",
+      payload: { request: requestJwt }
+    });
+    assert.equal(wrongRegion.statusCode, 403);
+    assert.equal(wrongRegion.json().error.code, "wrong_home_region");
+    assert.deepEqual(wrongRegion.json().error.details, {
+      homeRegion: "eu",
+      regionalApiBase: "https://api-eu.example"
+    });
+
+    const euEnv = { ...env, REGION_CODE: "eu", REGIONAL_APP_URL: "https://api-eu.example" } as AppEnv;
+    const euVerifier = createGatewayJwtVerifier(euEnv, signer.keyResolver);
+    const euApp = Fastify();
+    euApp.addHook("preHandler", async (request) => {
+      request.actor = userActor;
+    });
+    registerMcpOauthConsentRoutes(euApp, {} as never, euEnv, {
+      store,
+      verifier: euVerifier,
+      audit: async () => undefined
+    });
+    await euApp.ready();
+    const euRequest = await signer.sign(
+      {
+        client_id: CLIENT,
+        client_name: "Claude",
+        redirect_uri: REDIRECT,
+        scope: "contacts:read",
+        state: "xyz",
+        code_challenge: pkceS256Challenge(VERIFIER),
+        code_challenge_method: "S256",
+        resource: RESOURCE
+      },
+      { audience: mcpConsentAudience("eu") }
+    );
+    const homeRegion = await euApp.inject({
+      method: "POST",
+      url: "/api/v1/mcp-oauth/consent/approve",
+      payload: { request: euRequest }
+    });
+    assert.equal(homeRegion.statusCode, 200, homeRegion.body);
+    await euApp.close();
+    await misrouted.close();
   });
 
   it("returns a redirect with regional code, state and issuer for a verified request", async () => {

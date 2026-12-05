@@ -83,7 +83,14 @@ export async function buildRequestContext(
   const loopToken = parseLoopAgentToken(request.headers[BACKEND_HEADER.loop]);
   let region: RegionCode = "us";
   if (loopToken) {
-    const resolution = await resolveRegionFromLoopAgentToken(env, loopToken);
+    const resolution = await resolveRegionFromLoopAgentToken(env, loopToken, {
+      onDiagnostic: (event) => {
+        request.log.warn(
+          { region: event.region, httpStatus: event.status, kind: event.kind },
+          "mcp_gateway_agent_credential_lookup_config_or_auth"
+        );
+      }
+    });
     if (!resolution.ok) {
       return { error: resolution.reason };
     }

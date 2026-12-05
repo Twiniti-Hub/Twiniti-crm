@@ -30,7 +30,20 @@ describe("loadGatewayEnv production OAuth requirements", () => {
           DEPLOYMENT_ENV: "production",
           MCP_OAUTH_SIGNING_PRIVATE_JWK: jwk,
           MCP_OAUTH_SIGNING_KID: "kid-1",
-          MCP_OAUTH_ISSUER: "http://127.0.0.1:10000"
+          MCP_OAUTH_ISSUER: "https://mcp.twiniti.test"
+        }),
+      /MCP_OAUTH_RESOURCE/
+    );
+    assert.throws(
+      () =>
+        loadGatewayEnv({
+          ...loopUrls,
+          DEPLOYMENT_ENV: "production",
+          MCP_OAUTH_SIGNING_PRIVATE_JWK: jwk,
+          MCP_OAUTH_SIGNING_KID: "kid-1",
+          MCP_OAUTH_ISSUER: "http://127.0.0.1:10000",
+          MCP_OAUTH_RESOURCE: "https://mcp.twiniti.test/mcp",
+          MCP_OAUTH_CONSENT_URL: "https://loop.twiniti.ai/oauth/consent"
         }),
       /loopback/
     );
@@ -39,7 +52,9 @@ describe("loadGatewayEnv production OAuth requirements", () => {
       DEPLOYMENT_ENV: "production",
       MCP_OAUTH_SIGNING_PRIVATE_JWK: jwk,
       MCP_OAUTH_SIGNING_KID: "kid-1",
-      MCP_OAUTH_ISSUER: "https://mcp.twiniti.test"
+      MCP_OAUTH_ISSUER: "https://mcp.twiniti.test",
+      MCP_OAUTH_RESOURCE: "https://mcp.twiniti.test/mcp",
+      MCP_OAUTH_CONSENT_URL: "https://loop.twiniti.ai/oauth/consent"
     });
     assert.equal(env.MCP_OAUTH_ISSUER, "https://mcp.twiniti.test");
   });

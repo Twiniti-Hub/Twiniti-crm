@@ -168,8 +168,11 @@ export function sendError(reply: FastifyReply, error: unknown) {
   const explicitCode = typeof error === "object" && error && "errorCode" in error
     ? String((error as { errorCode: string }).errorCode)
     : undefined;
+  const details = typeof error === "object" && error && "errorDetails" in error
+    ? (error as { errorDetails: Record<string, unknown> }).errorDetails
+    : undefined;
   const code = explicitCode ?? errorCodeForHttpStatus(httpStatus);
   return reply.code(httpStatus).send({
-    error: { code, message }
+    error: { code, message, ...(details ? { details } : {}) }
   });
 }

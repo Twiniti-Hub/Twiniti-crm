@@ -16,6 +16,7 @@
     "@twiniti/contracts": "workspace:*",
     "fastify": "^5.12.5",
     "jose": "^6.1.0",
+    "undici": "^7.29.0",
     "zod": "^4.6.6"
   },
   "devDependencies": {

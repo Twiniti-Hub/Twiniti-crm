@@ -9,6 +9,7 @@ import {
   REGION_LOOKUP_RETRY_AFTER_SECONDS,
   writeTransportError
 } from "./gateway-http.js";
+import { assertGatewayProductionOAuthReady } from "./oauth/production-oauth.js";
 import { registerOAuthRoutes } from "./oauth/register-routes.js";
 import { wwwAuthenticateBearer } from "./oauth/challenge.js";
 import type { GatewayRequestContext } from "./types.js";
@@ -87,4 +88,5 @@ app.route({
   }
 });
 
+await assertGatewayProductionOAuthReady(env);
 await app.listen({ port: env.PORT, host: "0.0.0.0" });

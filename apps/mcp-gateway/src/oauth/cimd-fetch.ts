@@ -1,5 +1,6 @@
 import { lookup as dnsLookup } from "node:dns/promises";
 import { isIP } from "node:net";
+import { Agent, fetch as undiciFetch } from "undici";
 import { validateRedirectUris } from "./redirect-uri-policy.js";
 
 export type CimdRegisteredClient = {
@@ -14,28 +15,50 @@ const CACHE_TTL_MS = 10 * 60_000;
 const CACHE_MAX_ENTRIES = 256;
 const RATE_LIMIT_WINDOW_MS = 60_000;
 const RATE_LIMIT_MAX_PER_HOST = 30;
+const RATE_LIMIT_MAX_HOSTS = 256;
 const MAX_REDIRECT_HOPS = 0;
 
-type FetchFn = typeof fetch;
 export type DnsLookupFn = (hostname: string) => Promise<Array<{ address: string }>>;
 
 const defaultDnsLookup: DnsLookupFn = async (hostname) => dnsLookup(hostname, { all: true });
 
-export function isBlockedIpAddress(ip: string): boolean {
-  if (ip === "::" || ip === "0.0.0.0") return true;
-  if (ip === "::1" || ip === "127.0.0.1") return true;
+export function ipv4MappedIpv4Address(ip: string): string | null {
+  const lower = ip.toLowerCase();
+  if (!lower.startsWith("::ffff:")) return null;
+  const dottedTail = lower.slice("::ffff:".length);
+  if (isIP(dottedTail) === 4) return dottedTail;
+  const hexMatch = /^([0-9a-f]{1,4}):([0-9a-f]{1,4})$/i.exec(dottedTail);
+  if (!hexMatch) return null;
+  const hi = Number.parseInt(hexMatch[1]!, 16);
+  const lo = Number.parseInt(hexMatch[2]!, 16);
+  return `${(hi >> 8) & 255}.${hi & 255}.${(lo >> 8) & 255}.${lo & 255}`;
+}
 
-  const version = isIP(ip);
+export function normalizeIpForPolicy(ip: string): string {
+  const mapped = ipv4MappedIpv4Address(ip);
+  return mapped ?? ip;
+}
+
+export function isBlockedIpAddress(ip: string): boolean {
+  const normalized = normalizeIpForPolicy(ip);
+  if (normalized === "::" || normalized === "0.0.0.0") return true;
+  if (normalized === "::1" || normalized === "127.0.0.1") return true;
+
+  const version = isIP(normalized);
   if (version === 4) {
-    const parts = ip.split(".").map((part) => Number(part));
+    const parts = normalized.split(".").map((part) => Number(part));
+    if (parts[0] === 0) return true;
     if (parts[0] === 10) return true;
+    if (parts[0] === 127) return true;
     if (parts[0] === 172 && parts[1]! >= 16 && parts[1]! <= 31) return true;
     if (parts[0] === 192 && parts[1] === 168) return true;
     if (parts[0] === 169 && parts[1] === 254) return true;
+    if (parts[0] === 100 && parts[1]! >= 64 && parts[1]! <= 127) return true;
+    if (parts[0] === 198 && parts[1]! >= 18 && parts[1]! <= 19) return true;
     return false;
   }
   if (version === 6) {
-    const lower = ip.toLowerCase();
+    const lower = normalized.toLowerCase();
     if (lower.startsWith("fe80:")) return true;
     if (/^f[c-d][0-9a-f]{0,2}:/i.test(lower)) return true;
     return false;
@@ -101,43 +124,81 @@ function writeCache(clientIdUrl: string, client: CimdRegisteredClient, now: numb
 }
 
 function checkRateLimit(host: string, now: number): boolean {
-  const bucket = rateBuckets.get(host);
-  if (!bucket || now - bucket.windowStart >= RATE_LIMIT_WINDOW_MS) {
+  const existing = rateBuckets.get(host);
+  if (!existing || now - existing.windowStart >= RATE_LIMIT_WINDOW_MS) {
+    if (!rateBuckets.has(host) && rateBuckets.size >= RATE_LIMIT_MAX_HOSTS) {
+      const oldest = rateBuckets.keys().next().value;
+      if (oldest) rateBuckets.delete(oldest);
+    }
     rateBuckets.set(host, { count: 1, windowStart: now });
     return true;
   }
-  if (bucket.count >= RATE_LIMIT_MAX_PER_HOST) return false;
-  bucket.count += 1;
+  if (existing.count >= RATE_LIMIT_MAX_PER_HOST) return false;
+  existing.count += 1;
   return true;
 }
 
-async function readJsonBodyLimited(response: Response): Promise<unknown | null> {
-  const lengthHeader = response.headers.get("content-length");
-  if (lengthHeader) {
-    const length = Number(lengthHeader);
-    if (Number.isFinite(length) && length > MAX_RESPONSE_BYTES) return null;
-  }
-  const buffer = await response.arrayBuffer();
-  if (buffer.byteLength > MAX_RESPONSE_BYTES) return null;
+async function readJsonBodyLimitedStream(response: Response): Promise<unknown | null> {
+  if (!response.body) return null;
+  const reader = response.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
   try {
-    return JSON.parse(new TextDecoder().decode(buffer));
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > MAX_RESPONSE_BYTES) {
+        await reader.cancel("cimd_response_too_large");
+        return null;
+      }
+      chunks.push(value);
+    }
+  } catch {
+    return null;
+  }
+  const merged = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    merged.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  try {
+    return JSON.parse(new TextDecoder().decode(merged));
   } catch {
     return null;
   }
 }
 
+function pinnedHttpsFetch(url: URL, pinnedAddress: string, signal: AbortSignal): Promise<Response> {
+  const family = isIP(pinnedAddress) === 6 ? 6 : 4;
+  const dispatcher = new Agent({
+    connect: {
+      lookup(_hostname, _options, callback) {
+        callback(null, [{ address: pinnedAddress, family }]);
+      }
+    }
+  });
+  return undiciFetch(url.toString(), {
+    dispatcher,
+    signal,
+    redirect: "manual",
+    headers: { host: url.host }
+  }) as Promise<Response>;
+}
+
 export type FetchCimdOptions = {
-  fetchImpl?: FetchFn;
   dnsLookup?: DnsLookupFn;
   now?: number;
+  httpsFetch?: (url: URL, pinnedAddress: string, signal: AbortSignal) => Promise<Response>;
 };
 
 export async function fetchCimdClientDocument(
   clientIdUrl: string,
   options: FetchCimdOptions = {}
 ): Promise<CimdRegisteredClient | null> {
-  const fetchImpl = options.fetchImpl ?? fetch;
   const dns = options.dnsLookup ?? defaultDnsLookup;
+  const httpsFetch = options.httpsFetch ?? pinnedHttpsFetch;
   const now = options.now ?? Date.now();
 
   const cached = readCache(clientIdUrl, now);
@@ -149,19 +210,20 @@ export async function fetchCimdClientDocument(
   } catch {
     return null;
   }
-  if (!(await assertFetchTargetAllowed(url, dns))) return null;
+  const addresses = await resolveHostAddresses(url.hostname, dns);
+  if (!addresses || addresses.length === 0) return null;
   if (!checkRateLimit(url.hostname, now)) return null;
 
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
   try {
-    let currentUrl = url;
     for (let hop = 0; hop <= MAX_REDIRECT_HOPS; hop += 1) {
-      const response = await fetchImpl(currentUrl.toString(), { signal: controller.signal, redirect: "manual" });
+      const pinnedAddress = addresses[0]!;
+      const response = await httpsFetch(url, pinnedAddress, controller.signal);
       if (response.status >= 300 && response.status < 400) return null;
       if (!response.ok) return null;
 
-      const doc = (await readJsonBodyLimited(response)) as {
+      const doc = (await readJsonBodyLimitedStream(response)) as {
         client_id?: string;
         redirect_uris?: string[];
         client_name?: string;
