@@ -9,6 +9,7 @@ const GUEST_SPA_EXACT = new Set([
   "/pricing",
   "/forgot-password",
   "/accept-invite",
+  "/oauth/consent",
   "/logout"
 ]);
 

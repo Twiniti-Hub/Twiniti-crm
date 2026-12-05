@@ -2,28 +2,23 @@ import assert from "node:assert/strict";
 import { afterEach, describe, it } from "node:test";
 import { hashAgentCredential } from "./agent-credential-hash.js";
 import { clearRegionLookupCache, resolveRegionFromLoopAgentToken } from "./region-resolver.js";
-import type { GatewayEnv } from "./env.js";
+import { loadGatewayEnv, type GatewayEnv } from "./env.js";
 
 const internalSecret = "test-internal-secret-16";
 const agentToken = "twiniti_agent_aaaaaaaaaaaaaaaaaaaaaaaa";
 const credentialHash = hashAgentCredential(agentToken);
 
 function baseEnv(loopUrls: Record<"us" | "eu" | "uk", string>): GatewayEnv {
-  return {
-    PORT: 0,
-    DEPLOYMENT_ENV: "development",
+  return loadGatewayEnv({
     MCP_GATEWAY_BEARER_TOKEN: "gateway-test-token-16chars",
     MCP_GATEWAY_INTERNAL_SECRET: internalSecret,
-    REGION_LOOKUP_CACHE_TTL_MS: 60_000,
-    REGION_LOOKUP_TIMEOUT_MS: 200,
-    ENABLED_BACKENDS: "loop",
+    REGION_LOOKUP_TIMEOUT_MS: "200",
     LOOP_MCP_URL_US: loopUrls.us,
     LOOP_MCP_URL_EU: loopUrls.eu,
     LOOP_MCP_URL_UK: loopUrls.uk,
-    MCP_BACKEND_TIMEOUT_MS: 5_000,
-    enabledBackends: ["loop"],
-    loopUrls
-  };
+    MCP_OAUTH_ISSUER: "https://loop-mcp.test",
+    MCP_OAUTH_RESOURCE: "https://loop-mcp.test"
+  });
 }
 
 function lookupHandler(owner: Partial<Record<"us" | "eu" | "uk", boolean>>) {
@@ -100,7 +95,7 @@ describe("resolveRegionFromLoopAgentToken", () => {
     assert.ok(elapsed < 150, `expected fast resolve, took ${elapsed}ms`);
   });
 
-  it("returns unknown after lookup timeout when the only owning region hangs", async () => {
+  it("returns unavailable when owning region times out and peers miss", async () => {
     const env = baseEnv(loopUrls);
     const lookupFetch: typeof fetch = async (input, init) => {
       const url = input.toString();
@@ -114,8 +109,71 @@ describe("resolveRegionFromLoopAgentToken", () => {
     const started = performance.now();
     const resolution = await resolveRegionFromLoopAgentToken(env, agentToken, { lookupFetch });
     const elapsed = performance.now() - started;
-    assert.deepEqual(resolution, { ok: false, reason: "unknown" });
+    assert.deepEqual(resolution, { ok: false, reason: "unavailable" });
     assert.ok(elapsed >= 180 && elapsed < 600, `expected lookup timeout near 200ms, took ${elapsed}ms`);
+  });
+
+  it("returns unavailable when any region responds 401, 403 or 429", async () => {
+    for (const status of [401, 403, 429] as const) {
+      const diagnostics: Array<{ status: number }> = [];
+      const lookupFetch: typeof fetch = async (input) => {
+        const url = input.toString();
+        if (url.includes("loop-eu.test")) return new Response(null, { status });
+        return new Response(null, { status: 404 });
+      };
+      const resolution = await resolveRegionFromLoopAgentToken(baseEnv(loopUrls), agentToken, {
+        lookupFetch,
+        onDiagnostic: (event) => diagnostics.push(event)
+      });
+      assert.deepEqual(resolution, { ok: false, reason: "unavailable" }, `status ${status}`);
+      assert.equal(diagnostics.length, 1);
+      assert.equal(diagnostics[0]?.status, status);
+    }
+  });
+
+  it("returns unavailable for no-match, 503, and timeout across regions", async () => {
+    const env = baseEnv(loopUrls);
+    const lookupFetch: typeof fetch = async (input, init) => {
+      const url = input.toString();
+      if (url.includes("loop-us.test")) return new Response(null, { status: 404 });
+      if (url.includes("loop-eu.test")) return new Response(null, { status: 503 });
+      if (url.includes("loop-uk.test")) {
+        await new Promise((_, reject) => {
+          init?.signal?.addEventListener("abort", () => reject(new DOMException("aborted", "AbortError")));
+        });
+      }
+      return new Response(null, { status: 404 });
+    };
+    const resolution = await resolveRegionFromLoopAgentToken(env, agentToken, { lookupFetch });
+    assert.deepEqual(resolution, { ok: false, reason: "unavailable" });
+  });
+
+  it("resolves to matching region while another returns 503", async () => {
+    const lookupFetch: typeof fetch = async (input, init) => {
+      const url = input.toString();
+      if (url.includes("loop-eu.test")) return new Response(null, { status: 503 });
+      return lookupHandler({ us: true })(input, init);
+    };
+    const resolution = await resolveRegionFromLoopAgentToken(baseEnv(loopUrls), agentToken, { lookupFetch });
+    assert.deepEqual(resolution, { ok: true, region: "us" });
+  });
+
+  it("does not cache unavailable lookups", async () => {
+    const env = baseEnv(loopUrls);
+    let warmed = false;
+    const lookupFetch: typeof fetch = async (input, init) => {
+      if (!warmed) {
+        const url = input.toString();
+        if (url.includes("loop-eu.test")) return new Response(null, { status: 503 });
+        return new Response(null, { status: 404 });
+      }
+      return lookupHandler({ us: true })(input, init);
+    };
+    const first = await resolveRegionFromLoopAgentToken(env, agentToken, { lookupFetch });
+    assert.deepEqual(first, { ok: false, reason: "unavailable" });
+    warmed = true;
+    const second = await resolveRegionFromLoopAgentToken(env, agentToken, { lookupFetch });
+    assert.deepEqual(second, { ok: true, region: "us" });
   });
 
   it("caches positive hits until TTL then re-queries", async () => {

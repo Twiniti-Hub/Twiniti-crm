@@ -70,6 +70,44 @@ MCP_BACKEND_TIMEOUT_MS=30000
 
 `MCP_GATEWAY_INTERNAL_SECRET` must match the same variable on every regional Loop API service.
 
+## Subscriber OAuth (regional API contract)
+
+Regional Loop APIs set `MCP_GATEWAY_OAUTH_ISSUER` and `MCP_GATEWAY_OAUTH_JWKS_URL` to trust
+gateway-signed JWTs (ES256, RS256 or EdDSA; `exp` required). Without both, consent returns 503
+and `/internal/mcp-gateway/mcp` returns 404.
+
+- Consent: the web app posts the gateway's consent request JWT (`aud` = `twiniti-loop-mcp-consent:<region>`)
+  to `POST /api/v1/mcp-oauth/consent/approve`. The API checks the live workspace membership, caps scopes by
+  role, creates the grant and a 60 second single-use code, and returns the client redirect URL.
+- Codes and refresh tokens are opaque `us.`, `eu.` or `uk.` prefixed strings; only their hashes are stored.
+  Refresh tokens rotate, and presenting a rotated token revokes the grant.
+- Internal routes (`Authorization: Bearer MCP_GATEWAY_INTERNAL_SECRET`): `/internal/mcp-gateway/oauth/code-exchange`,
+  `/refresh`, `/revoke-grant`, and `/internal/mcp-gateway/mcp`. The MCP route also needs the
+  `x-mcp-gateway-assertion` JWT (`aud` = `twiniti-loop-mcp:<region>`, claims `gid`, `scope`). Effective scopes are
+  grant, assertion and current role intersected; the client's OAuth token never reaches the API.
+
+## Subscriber OAuth (gateway AS)
+
+The gateway hosts RFC 9728 protected-resource metadata at `/.well-known/oauth-protected-resource`,
+RFC 8414 authorization-server metadata, `/authorize`, `/token`, stateless `/register` (DCR),
+`/revoke`, and `/.well-known/jwks.json`. Launch scopes include reads and writes (see
+`MCP_OAUTH_SCOPES_SUPPORTED` in `packages/contracts`).
+
+OAuth `/mcp` requests send the subscriber access token (gateway-signed JWT with `aud` equal to the
+canonical resource origin, `iss` equal to the issuer, and a signed `region` claim). The gateway
+verifies the JWT locally and proxies MCP to the owning region through
+`/internal/mcp-gateway/mcp` using `x-mcp-gateway-assertion` (client bearer is never forwarded).
+
+Legacy shared `MCP_GATEWAY_BEARER_TOKEN` plus `X-Twiniti-Backend-Loop` remain accepted with
+`Deprecation` and `Sunset` headers until the documented 30-day post-launch window ends.
+
+401 responses include `WWW-Authenticate: Bearer resource_metadata="…", scope="…"`. Dev Render
+service `twiniti-mcp-gateway-dev` stays on the **free** plan for this PR: idle spin-down can
+delay OpenAI directory scans and reviewer cold starts—consider a paid instance at submission time.
+
+Gateway env (dev): `MCP_OAUTH_ISSUER`, `MCP_OAUTH_RESOURCE`, `MCP_OAUTH_CONSENT_URL`,
+`MCP_OAUTH_SIGNING_PRIVATE_JWK` (secret), `MCP_OAUTH_SIGNING_KID`.
+
 ## Connector plugin migration
 
 Phase 1 ships the gateway service and documents header-based multi-backend auth.
