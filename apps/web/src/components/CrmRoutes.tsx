@@ -4,6 +4,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { api } from "../lib/api";
 import type { Me } from "../lib/me";
 import { AcceptInvitePage } from "../pages/AcceptInvitePage";
+import { OAuthConsentPage } from "../pages/OAuthConsentPage";
 import { AgentsPage } from "../pages/AgentsPage";
 import { AttentionPage } from "../pages/AttentionPage";
 import { BillingPage } from "../pages/BillingPage";
@@ -67,6 +68,7 @@ export function CrmRoutes() {
     <Routes>
       {/* Personal members can still accept a company invite without leaving CRM auth. */}
       <Route path="accept-invite" element={<AcceptInvitePage />} />
+      <Route path="oauth/consent" element={<OAuthConsentPage />} />
       <Route element={<Shell />}>
         <Route element={<WorkspaceGate />}>
         <Route index element={<OverviewPage />} />

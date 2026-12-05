@@ -54,6 +54,58 @@ type ContactSyncConflict = { id: string; source: ContactSyncPerson };
 
 const API_BASE = (import.meta.env?.VITE_API_URL ?? "").replace(/\/$/, "");
 
+type ConnectedApp = {
+  id: string;
+  clientId: string;
+  clientName: string | null;
+  scopes: string[];
+  createdAt: string;
+};
+
+function ConnectedAppsPanel() {
+  useLanguage();
+  const [apps, setApps] = useState<ConnectedApp[]>([]);
+  const [message, setMessage] = useState<string | null>(null);
+  useEffect(() => {
+    api("/api/v1/mcp-oauth/connected-apps")
+      .then((res) => setApps((res.data as ConnectedApp[]) ?? []))
+      .catch(() => setApps([]));
+  }, []);
+  async function revoke(grantId: string) {
+    setMessage(null);
+    try {
+      await api(`/api/v1/mcp-oauth/connected-apps/${grantId}/revoke`, { method: "POST", body: "{}" });
+      setApps((current) => current.filter((app) => app.id !== grantId));
+      setMessage(t("Connection revoked."));
+    } catch {
+      setMessage(t("Could not revoke this connection."));
+    }
+  }
+  return (
+    <section className="panel" style={{ marginTop: 15 }}>
+      <p className="eyebrow">{t("Connected apps")}</p>
+      <h3>{t("MCP integrations")}</h3>
+      <p className="muted">{t("Apps you approved to access this workspace through the Loop MCP gateway.")}</p>
+      {message ? <p className="banner info">{message}</p> : null}
+      {apps.length === 0 ? (
+        <p className="muted">{t("No connected apps yet.")}</p>
+      ) : (
+        <ul className="list-plain">
+          {apps.map((app) => (
+            <li key={app.id} style={{ marginBottom: 12 }}>
+              <strong>{app.clientName ?? app.clientId}</strong>
+              <div className="muted">{app.scopes.join(", ")}</div>
+              <button className="secondary" type="button" onClick={() => void revoke(app.id)}>
+                {t("Revoke")}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
 export function SettingsPage() {
   useLanguage();
   const [me, setMe] = useState<Me | null>(null);
@@ -792,6 +844,7 @@ export function SettingsPage() {
         </section>
       ) : null}
 
+      <ConnectedAppsPanel />
       <section className="panel warm" style={{ marginTop: 15 }}>
         <p className="eyebrow">{t("Authentication")}</p>
         <h3>Hexclave hosted sign-in</h3>

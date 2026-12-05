@@ -10,6 +10,7 @@ test("normalizeDocumentPath trims trailing slashes", () => {
 test("isGuestSpaDocumentPath allowlists public funnel paths only", () => {
   assert.equal(isGuestSpaDocumentPath("/sign-up"), true);
   assert.equal(isGuestSpaDocumentPath("/pricing"), true);
+  assert.equal(isGuestSpaDocumentPath("/oauth/consent"), true);
   assert.equal(isGuestSpaDocumentPath("/this-does-not-exist-123"), false);
   assert.equal(isGuestSpaDocumentPath("/contacts"), false);
 });

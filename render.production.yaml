@@ -64,6 +64,24 @@ services:
         sync: false
       - key: BOOTSTRAP_OWNER_SUBJECT
         sync: false
+      - key: MCP_GATEWAY_OAUTH_ISSUER
+        sync: false
+      - key: MCP_GATEWAY_OAUTH_JWKS_URL
+        sync: false
+      - key: MCP_GATEWAY_INTERNAL_SECRET
+        sync: false
+      - key: REGIONAL_APP_URL_US
+        sync: false
+      - key: REGIONAL_APP_URL_EU
+        sync: false
+      - key: REGIONAL_APP_URL_UK
+        sync: false
+      - key: VITE_REGIONAL_APP_URL_US
+        sync: false
+      - key: VITE_REGIONAL_APP_URL_EU
+        sync: false
+      - key: VITE_REGIONAL_APP_URL_UK
+        sync: false
 
   - type: web
     name: twiniti-crm-prod-api-eu
@@ -130,6 +148,24 @@ services:
         sync: false
       - key: BOOTSTRAP_OWNER_SUBJECT
         sync: false
+      - key: MCP_GATEWAY_OAUTH_ISSUER
+        sync: false
+      - key: MCP_GATEWAY_OAUTH_JWKS_URL
+        sync: false
+      - key: MCP_GATEWAY_INTERNAL_SECRET
+        sync: false
+      - key: REGIONAL_APP_URL_US
+        sync: false
+      - key: REGIONAL_APP_URL_EU
+        sync: false
+      - key: REGIONAL_APP_URL_UK
+        sync: false
+      - key: VITE_REGIONAL_APP_URL_US
+        sync: false
+      - key: VITE_REGIONAL_APP_URL_EU
+        sync: false
+      - key: VITE_REGIONAL_APP_URL_UK
+        sync: false
 
   - type: web
     name: twiniti-crm-prod-api-uk
@@ -195,6 +231,24 @@ services:
       - key: BOOTSTRAP_ORG_NAME
         sync: false
       - key: BOOTSTRAP_OWNER_SUBJECT
+        sync: false
+      - key: MCP_GATEWAY_OAUTH_ISSUER
+        sync: false
+      - key: MCP_GATEWAY_OAUTH_JWKS_URL
+        sync: false
+      - key: MCP_GATEWAY_INTERNAL_SECRET
+        sync: false
+      - key: REGIONAL_APP_URL_US
+        sync: false
+      - key: REGIONAL_APP_URL_EU
+        sync: false
+      - key: REGIONAL_APP_URL_UK
+        sync: false
+      - key: VITE_REGIONAL_APP_URL_US
+        sync: false
+      - key: VITE_REGIONAL_APP_URL_EU
+        sync: false
+      - key: VITE_REGIONAL_APP_URL_UK
         sync: false
 
   - type: web
@@ -279,6 +333,18 @@ services:
       - key: LOOP_MCP_URL_EU
         sync: false
       - key: LOOP_MCP_URL_UK
+        sync: false
+      - key: MCP_GATEWAY_INTERNAL_SECRET
+        sync: false
+      - key: MCP_OAUTH_ISSUER
+        sync: false
+      - key: MCP_OAUTH_RESOURCE
+        sync: false
+      - key: MCP_OAUTH_CONSENT_URL
+        sync: false
+      - key: MCP_OAUTH_SIGNING_KID
+        sync: false
+      - key: MCP_OAUTH_SIGNING_PRIVATE_JWK
         sync: false
 
   - type: worker

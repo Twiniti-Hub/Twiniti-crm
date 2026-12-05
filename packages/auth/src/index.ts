@@ -34,7 +34,7 @@ export type AuthWorkspaceSummary = {
 };
 
 export type AuthActor = {
-  type: "user" | "agent" | "system";
+  type: "user" | "agent" | "delegated" | "system";
   id: string;
   organizationId: string | null;
   role?: string;
@@ -102,7 +102,7 @@ export function createHexclaveServerApp(env?: Partial<AppEnv>) {
   });
 }
 
-function normalizeRole(role: string | undefined): CrmRole | null {
+export function normalizeRole(role: string | undefined): CrmRole | null {
   if (!role) return null;
   return LEGACY_ROLE_ALIASES[role] ?? null;
 }
@@ -118,11 +118,17 @@ export function requireRole(actor: AuthActor, minRole: CrmRole | "viewer" | "ana
   return roleRank(actor.role) >= ROLE_RANK[required];
 }
 
+/** Agents and delegated (OAuth) actors act only within their granted scopes. */
+export function isScopeLimitedActor(actor: AuthActor): boolean {
+  return actor.type === "agent" || actor.type === "delegated";
+}
+
 export function hasScope(actor: AuthActor, scope: string): boolean {
   if (!actor.scopes || actor.scopes.length === 0) {
     return false;
   }
-  return actor.scopes.includes("*") || actor.scopes.includes(scope);
+  if (actor.type !== "delegated" && actor.scopes.includes("*")) return true;
+  return actor.scopes.includes(scope);
 }
 
 export function assertScope(actor: AuthActor, scope: string): void {
@@ -135,7 +141,7 @@ export function assertScope(actor: AuthActor, scope: string): void {
 
 /** Requires email_events:write plus contacts:create or contacts:update for Graph outbound logging. */
 export function assertLogOutboundEmailScopes(actor: AuthActor): void {
-  if (actor.type !== "agent") return;
+  if (!isScopeLimitedActor(actor)) return;
   assertScope(actor, "email_events:write");
   if (!hasScope(actor, "contacts:create") && !hasScope(actor, "contacts:update")) {
     assertScope(actor, "contacts:update");
