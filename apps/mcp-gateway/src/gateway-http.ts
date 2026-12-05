@@ -1,6 +1,9 @@
 import type { GatewayEnv } from "./env.js";
 import { wwwAuthenticateBearer } from "./oauth/challenge.js";
 
+export const REGION_LOOKUP_RETRY_AFTER_SECONDS = 30;
+export const SERVICE_TEMPORARILY_UNAVAILABLE_MESSAGE = "Service temporarily unavailable, retry shortly";
+
 export type HijackedReply = {
   raw: {
     headersSent: boolean;
@@ -36,5 +39,13 @@ export function legacyDeprecationHeaders(env: GatewayEnv): Record<string, string
   return {
     Deprecation: "true",
     Sunset: sunset
+  };
+}
+
+export function jsonRpcServiceUnavailableBody(requestId: unknown = null) {
+  return {
+    jsonrpc: "2.0" as const,
+    id: requestId ?? null,
+    error: { code: -32003, message: SERVICE_TEMPORARILY_UNAVAILABLE_MESSAGE }
   };
 }

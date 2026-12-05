@@ -3,7 +3,13 @@ import Fastify from "fastify";
 import { createGatewayMcpServer } from "./gateway-server.js";
 import { loadGatewayEnv } from "./env.js";
 import { buildRequestContext, resolveGatewayAuthorization } from "./request-context.js";
-import { legacyDeprecationHeaders, sendGatewayUnauthorized, writeTransportError } from "./gateway-http.js";
+import {
+  jsonRpcServiceUnavailableBody,
+  legacyDeprecationHeaders,
+  REGION_LOOKUP_RETRY_AFTER_SECONDS,
+  sendGatewayUnauthorized,
+  writeTransportError
+} from "./gateway-http.js";
 import { registerOAuthRoutes } from "./oauth/register-routes.js";
 import { wwwAuthenticateBearer } from "./oauth/challenge.js";
 import type { GatewayRequestContext } from "./types.js";
@@ -37,6 +43,13 @@ app.route({
 
     const built = await buildRequestContext(request, env);
     if ("error" in built) {
+      if (built.error === "unavailable") {
+        const requestBody = request.body as { id?: unknown } | undefined;
+        return reply
+          .code(503)
+          .header("Retry-After", String(REGION_LOOKUP_RETRY_AFTER_SECONDS))
+          .send(jsonRpcServiceUnavailableBody(requestBody?.id));
+      }
       return reply
         .code(401)
         .header("www-authenticate", wwwAuthenticateBearer(env))

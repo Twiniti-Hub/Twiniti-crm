@@ -39,12 +39,14 @@ function writeCache(credentialHash: string, region: RegionCode, now: number, ttl
   positiveCache.set(credentialHash, { region, expiresAt: now + ttlMs });
 }
 
-async function regionOwnsCredentialHash(
+type LookupOutcome = "match" | "no_match" | "unavailable";
+
+async function lookupCredentialInRegion(
   env: GatewayEnv,
   region: RegionCode,
   credentialHash: string,
   lookupFetch: LookupFetch
-): Promise<boolean> {
+): Promise<LookupOutcome> {
   const lookupUrl = loopAgentCredentialLookupUrl(env.loopUrls[region]);
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), env.REGION_LOOKUP_TIMEOUT_MS);
@@ -58,9 +60,12 @@ async function regionOwnsCredentialHash(
       body: JSON.stringify({ credentialHash }),
       signal: controller.signal
     });
-    return response.status === 204;
+    if (response.status === 204) return "match";
+    if (response.status === 404) return "no_match";
+    if (response.status >= 500) return "unavailable";
+    return "no_match";
   } catch {
-    return false;
+    return "unavailable";
   } finally {
     clearTimeout(timeout);
   }
@@ -68,7 +73,7 @@ async function regionOwnsCredentialHash(
 
 export type RegionResolution =
   | { ok: true; region: RegionCode }
-  | { ok: false; reason: "unknown" | "ambiguous" };
+  | { ok: false; reason: "unknown" | "ambiguous" | "unavailable" };
 
 export async function resolveRegionFromLoopAgentToken(
   env: GatewayEnv,
@@ -87,7 +92,8 @@ export async function resolveRegionFromLoopAgentToken(
 
   return new Promise((resolve) => {
     let hits: RegionCode[] = [];
-    let pending = REGION_CODES.length;
+    let unavailableCount = 0;
+    let pending: number = REGION_CODES.length;
     let settled = false;
 
     const finish = (result: RegionResolution) => {
@@ -108,18 +114,28 @@ export async function resolveRegionFromLoopAgentToken(
       }
     };
 
+    const considerFailure = () => {
+      if (settled || pending !== 0 || hits.length > 0) return;
+      if (unavailableCount > 0) {
+        finish({ ok: false, reason: "unavailable" });
+        return;
+      }
+      finish({ ok: false, reason: "unknown" });
+    };
+
     for (const region of REGION_CODES) {
-      void regionOwnsCredentialHash(env, region, credentialHash, lookupFetch).then((owns) => {
+      void lookupCredentialInRegion(env, region, credentialHash, lookupFetch).then((outcome) => {
         if (settled) return;
         pending -= 1;
-        if (owns) {
+        if (outcome === "match") {
           hits.push(region);
           queueMicrotask(considerSuccess);
           return;
         }
-        if (pending === 0 && hits.length === 0) {
-          finish({ ok: false, reason: "unknown" });
+        if (outcome === "unavailable") {
+          unavailableCount += 1;
         }
+        considerFailure();
       });
     }
   });

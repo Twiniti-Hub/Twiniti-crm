@@ -5,6 +5,7 @@ import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/
 import { clearRegionLookupCache, resolveRegionFromLoopAgentToken } from "./region-resolver.js";
 import { createGatewayMcpServer } from "./gateway-server.js";
 import { buildRequestContext } from "./request-context.js";
+import { jsonRpcServiceUnavailableBody, REGION_LOOKUP_RETRY_AFTER_SECONDS } from "./gateway-http.js";
 import { loadGatewayEnv, type GatewayEnv } from "./env.js";
 import { hashAgentCredential } from "./agent-credential-hash.js";
 
@@ -15,6 +16,7 @@ const credentialHash = hashAgentCredential(agentToken);
 type Region = "us" | "eu" | "uk";
 
 const ownership: Record<Region, boolean> = { us: true, eu: false, uk: false };
+const lookupStatus: Partial<Record<Region, number>> = {};
 
 function createRegionalServer(region: Region) {
   return createServer(async (request, response) => {
@@ -34,7 +36,8 @@ function createRegionalServer(region: Region) {
         response.end();
         return;
       }
-      response.writeHead(404);
+      const status = lookupStatus[region] ?? 404;
+      response.writeHead(status);
       response.end();
       return;
     }
@@ -99,6 +102,15 @@ before(async () => {
     };
     const built = await buildRequestContext(fakeRequest as never, env);
     if ("error" in built) {
+      if (built.error === "unavailable") {
+        const requestId = body && typeof body === "object" && body !== null && "id" in body ? (body as { id?: unknown }).id : null;
+        response.writeHead(503, {
+          "content-type": "application/json",
+          "Retry-After": String(REGION_LOOKUP_RETRY_AFTER_SECONDS)
+        });
+        response.end(JSON.stringify(jsonRpcServiceUnavailableBody(requestId)));
+        return;
+      }
       response.writeHead(401, { "content-type": "application/json" });
       response.end(JSON.stringify({ error: "Unauthorized" }));
       return;
@@ -138,6 +150,26 @@ async function postGateway(headers: Record<string, string>, rpcBody: Record<stri
 }
 
 describe("gateway region from loop agent token", () => {
+  it("resolves to 204 while another region returns 503", async () => {
+    ownership.us = true;
+    ownership.eu = false;
+    ownership.uk = false;
+    lookupStatus.eu = 503;
+    clearRegionLookupCache();
+
+    const resolution = await resolveRegionFromLoopAgentToken(env, agentToken);
+    assert.deepEqual(resolution, { ok: true, region: "us" });
+
+    const { response, payload } = await postGateway(
+      { "x-twiniti-backend-loop": `Bearer ${agentToken}` },
+      { jsonrpc: "2.0", id: 5, method: "tools/call", params: { name: "loop.search_contacts", arguments: {} } }
+    );
+    assert.equal(response.status, 200);
+    const text = (payload.result as { content: Array<{ text: string }> }).content[0]?.text ?? "";
+    assert.match(text, /"region":"us"/);
+    delete lookupStatus.eu;
+  });
+
   it("ignores spoofed X-Twiniti-Region and routes to the resolved region", async () => {
     ownership.us = true;
     ownership.eu = false;
@@ -168,6 +200,23 @@ describe("gateway region from loop agent token", () => {
     env.MCP_GATEWAY_INTERNAL_SECRET = savedSecret;
     assert.equal(response.status, 401);
     assert.deepEqual(payload, { error: "Unauthorized" });
+  });
+
+  it("returns 503 with Retry-After when a region is cold (5xx) and others miss", async () => {
+    ownership.us = false;
+    ownership.eu = false;
+    ownership.uk = false;
+    lookupStatus.eu = 503;
+    clearRegionLookupCache();
+
+    const { response, payload } = await postGateway(
+      { "x-twiniti-backend-loop": `Bearer ${agentToken}` },
+      { jsonrpc: "2.0", id: 44, method: "tools/list" }
+    );
+    assert.equal(response.status, 503);
+    assert.equal(response.headers.get("retry-after"), "30");
+    assert.deepEqual(payload, jsonRpcServiceUnavailableBody(44));
+    delete lookupStatus.eu;
   });
 
   it("returns 401 for unknown tokens", async () => {

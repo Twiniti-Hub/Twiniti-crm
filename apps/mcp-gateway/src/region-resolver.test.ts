@@ -95,7 +95,7 @@ describe("resolveRegionFromLoopAgentToken", () => {
     assert.ok(elapsed < 150, `expected fast resolve, took ${elapsed}ms`);
   });
 
-  it("returns unknown after lookup timeout when the only owning region hangs", async () => {
+  it("returns unavailable when owning region times out and peers miss", async () => {
     const env = baseEnv(loopUrls);
     const lookupFetch: typeof fetch = async (input, init) => {
       const url = input.toString();
@@ -109,8 +109,53 @@ describe("resolveRegionFromLoopAgentToken", () => {
     const started = performance.now();
     const resolution = await resolveRegionFromLoopAgentToken(env, agentToken, { lookupFetch });
     const elapsed = performance.now() - started;
-    assert.deepEqual(resolution, { ok: false, reason: "unknown" });
+    assert.deepEqual(resolution, { ok: false, reason: "unavailable" });
     assert.ok(elapsed >= 180 && elapsed < 600, `expected lookup timeout near 200ms, took ${elapsed}ms`);
+  });
+
+  it("returns unavailable for no-match, 503, and timeout across regions", async () => {
+    const env = baseEnv(loopUrls);
+    const lookupFetch: typeof fetch = async (input, init) => {
+      const url = input.toString();
+      if (url.includes("loop-us.test")) return new Response(null, { status: 404 });
+      if (url.includes("loop-eu.test")) return new Response(null, { status: 503 });
+      if (url.includes("loop-uk.test")) {
+        await new Promise((_, reject) => {
+          init?.signal?.addEventListener("abort", () => reject(new DOMException("aborted", "AbortError")));
+        });
+      }
+      return new Response(null, { status: 404 });
+    };
+    const resolution = await resolveRegionFromLoopAgentToken(env, agentToken, { lookupFetch });
+    assert.deepEqual(resolution, { ok: false, reason: "unavailable" });
+  });
+
+  it("resolves to matching region while another returns 503", async () => {
+    const lookupFetch: typeof fetch = async (input, init) => {
+      const url = input.toString();
+      if (url.includes("loop-eu.test")) return new Response(null, { status: 503 });
+      return lookupHandler({ us: true })(input, init);
+    };
+    const resolution = await resolveRegionFromLoopAgentToken(baseEnv(loopUrls), agentToken, { lookupFetch });
+    assert.deepEqual(resolution, { ok: true, region: "us" });
+  });
+
+  it("does not cache unavailable lookups", async () => {
+    const env = baseEnv(loopUrls);
+    let warmed = false;
+    const lookupFetch: typeof fetch = async (input, init) => {
+      if (!warmed) {
+        const url = input.toString();
+        if (url.includes("loop-eu.test")) return new Response(null, { status: 503 });
+        return new Response(null, { status: 404 });
+      }
+      return lookupHandler({ us: true })(input, init);
+    };
+    const first = await resolveRegionFromLoopAgentToken(env, agentToken, { lookupFetch });
+    assert.deepEqual(first, { ok: false, reason: "unavailable" });
+    warmed = true;
+    const second = await resolveRegionFromLoopAgentToken(env, agentToken, { lookupFetch });
+    assert.deepEqual(second, { ok: true, region: "us" });
   });
 
   it("caches positive hits until TTL then re-queries", async () => {

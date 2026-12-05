@@ -45,7 +45,7 @@ export async function resolveGatewayAuthorization(
 export async function buildRequestContext(
   request: FastifyRequest,
   env: GatewayEnv
-): Promise<{ context: GatewayRequestContext } | { error: "unknown" | "ambiguous" }> {
+): Promise<{ context: GatewayRequestContext } | { error: "unknown" | "ambiguous" | "unavailable" }> {
   const clientBearer = readBearerToken(request.headers.authorization);
   const spoofedRegion = request.headers["x-twiniti-region"];
 
