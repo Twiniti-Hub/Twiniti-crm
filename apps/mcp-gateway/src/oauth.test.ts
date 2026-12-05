@@ -5,7 +5,7 @@ import Fastify from "fastify";
 import { exportJWK, generateKeyPair, SignJWT } from "jose";
 import { MCP_OAUTH_SCOPES_SUPPORTED } from "@twiniti/contracts";
 import { loadGatewayEnv } from "./env.js";
-import { protectedResourceMetadata } from "./oauth/metadata.js";
+import { authorizationServerMetadata, protectedResourceMetadata } from "./oauth/metadata.js";
 import { registerOAuthRoutes } from "./oauth/register-routes.js";
 import { resetGatewaySigningKeyCacheForTests } from "./oauth/keys.js";
 import { buildRequestContext } from "./request-context.js";
@@ -102,6 +102,83 @@ describe("gateway oauth", () => {
     assert.ok([302, 400].includes(res.statusCode));
     const target = res.statusCode === 302 ? res.headers.location ?? "" : registered.body;
     assert.match(String(target), /invalid_request|PKCE/i);
+    await app.close();
+  });
+
+  it("advertises token_endpoint_auth_methods_supported as none only", () => {
+    const env = loadGatewayEnv({
+      LOOP_MCP_URL_US: "http://127.0.0.1:1/mcp",
+      LOOP_MCP_URL_EU: "http://127.0.0.1:1/mcp",
+      LOOP_MCP_URL_UK: "http://127.0.0.1:1/mcp",
+      MCP_OAUTH_ISSUER: issuer,
+      MCP_OAUTH_RESOURCE: resource
+    });
+    assert.deepEqual(authorizationServerMetadata(env).token_endpoint_auth_methods_supported, ["none"]);
+  });
+
+  it("does not redirect authorize errors before client_id and redirect_uri validate", async () => {
+    const { env } = await buildTestEnv("http://127.0.0.1:1/mcp");
+    const app = Fastify();
+    registerOAuthRoutes(app, env);
+    await app.ready();
+    const res = await app.inject({
+      method: "GET",
+      url: `/authorize?response_type=code&client_id=missing&redirect_uri=${encodeURIComponent("https://evil.example/steal")}&code_challenge=abc&code_challenge_method=S256&resource=${encodeURIComponent(resource)}`
+    });
+    assert.equal(res.statusCode, 400);
+    assert.equal(res.headers.location, undefined);
+    const body = JSON.parse(res.body) as { error: string };
+    assert.equal(body.error, "invalid_client");
+    await app.close();
+  });
+
+  it("accepts application/x-www-form-urlencoded on token and revoke", async () => {
+    const { env } = await buildTestEnv("http://127.0.0.1:1/mcp");
+    const app = Fastify();
+    registerOAuthRoutes(app, env);
+    await app.ready();
+    const registered = await app.inject({
+      method: "POST",
+      url: "/register",
+      payload: { redirect_uris: ["https://chatgpt.com/callback"] }
+    });
+    const clientId = (JSON.parse(registered.body) as { client_id: string }).client_id;
+    const tokenRes = await app.inject({
+      method: "POST",
+      url: "/token",
+      headers: { "content-type": "application/x-www-form-urlencoded" },
+      payload: new URLSearchParams({
+        grant_type: "authorization_code",
+        code: "not-a-regional-code",
+        code_verifier: "v".repeat(64),
+        redirect_uri: "https://chatgpt.com/callback",
+        client_id: clientId,
+        resource
+      }).toString()
+    });
+    assert.equal(tokenRes.statusCode, 400);
+
+    const revokeRes = await app.inject({
+      method: "POST",
+      url: "/revoke",
+      headers: { "content-type": "application/x-www-form-urlencoded" },
+      payload: new URLSearchParams({ token: "us.fake-refresh-token" }).toString()
+    });
+    assert.equal(revokeRes.statusCode, 200);
+    await app.close();
+  });
+
+  it("rejects DCR token_endpoint_auth_method other than none", async () => {
+    const { env } = await buildTestEnv("http://127.0.0.1:1/mcp");
+    const app = Fastify();
+    registerOAuthRoutes(app, env);
+    await app.ready();
+    const res = await app.inject({
+      method: "POST",
+      url: "/register",
+      payload: { redirect_uris: ["https://chatgpt.com/callback"], token_endpoint_auth_method: "private_key_jwt" }
+    });
+    assert.equal(res.statusCode, 400);
     await app.close();
   });
 

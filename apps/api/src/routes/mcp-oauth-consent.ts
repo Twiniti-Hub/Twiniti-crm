@@ -76,6 +76,16 @@ export function registerMcpOauthConsentRoutes(
       const membership = await store.findActiveMembership(actor.hexclaveSubject, actor.organizationId);
       if (!membership) throw httpError(403, "Active workspace membership required");
 
+      const homeRegion = await store.getOrganizationResidencyRegion(actor.organizationId);
+      if (!homeRegion) throw httpError(404, "Workspace not found");
+      if (homeRegion !== env.REGION_CODE) {
+        throw httpError(
+          403,
+          "Approve this connection on your workspace home region API",
+          "wrong_home_region"
+        );
+      }
+
       const requested = parseScopeList(claims.scope);
       if (requested.length === 0 && claims.scope.trim()) {
         throw httpError(400, "None of the requested scopes are supported", "invalid_scope");
@@ -95,7 +105,7 @@ export function registerMcpOauthConsentRoutes(
         scopes: granted
       });
 
-      const code = issueRegionalOpaqueToken(env.REGION_CODE);
+      const code = issueRegionalOpaqueToken(homeRegion);
       await store.insertCode({
         grantId: grant.id,
         codeHash: code.hash,

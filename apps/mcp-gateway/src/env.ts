@@ -64,6 +64,21 @@ export function loadGatewayEnv(source: NodeJS.ProcessEnv = process.env): Gateway
   if (raw.DEPLOYMENT_ENV === "production" && !raw.MCP_GATEWAY_INTERNAL_SECRET) {
     throw new Error("MCP_GATEWAY_INTERNAL_SECRET is required when DEPLOYMENT_ENV=production");
   }
+  if (raw.DEPLOYMENT_ENV === "production") {
+    if (!raw.MCP_OAUTH_SIGNING_PRIVATE_JWK) {
+      throw new Error("MCP_OAUTH_SIGNING_PRIVATE_JWK is required when DEPLOYMENT_ENV=production");
+    }
+    if (!raw.MCP_OAUTH_SIGNING_KID) {
+      throw new Error("MCP_OAUTH_SIGNING_KID is required when DEPLOYMENT_ENV=production");
+    }
+    if (!raw.MCP_OAUTH_ISSUER) {
+      throw new Error("MCP_OAUTH_ISSUER is required when DEPLOYMENT_ENV=production");
+    }
+    const productionIssuer = new URL(raw.MCP_OAUTH_ISSUER);
+    if (productionIssuer.hostname === "127.0.0.1" || productionIssuer.hostname === "localhost") {
+      throw new Error("MCP_OAUTH_ISSUER must not use a loopback host when DEPLOYMENT_ENV=production");
+    }
+  }
 
   const issuer = raw.MCP_OAUTH_ISSUER ?? "http://127.0.0.1:10000";
   const resource = raw.MCP_OAUTH_RESOURCE ?? issuer;

@@ -8,6 +8,12 @@ const POSITIVE_CACHE_MAX_ENTRIES = 10_000;
 
 type LookupFetch = typeof fetch;
 
+export type RegionLookupDiagnostic = {
+  region: RegionCode;
+  status: number;
+  kind: "config_or_auth";
+};
+
 type CacheEntry = {
   region: RegionCode;
   expiresAt: number;
@@ -45,7 +51,8 @@ async function lookupCredentialInRegion(
   env: GatewayEnv,
   region: RegionCode,
   credentialHash: string,
-  lookupFetch: LookupFetch
+  lookupFetch: LookupFetch,
+  onDiagnostic?: (event: RegionLookupDiagnostic) => void
 ): Promise<LookupOutcome> {
   const lookupUrl = loopAgentCredentialLookupUrl(env.loopUrls[region]);
   const controller = new AbortController();
@@ -62,6 +69,10 @@ async function lookupCredentialInRegion(
     });
     if (response.status === 204) return "match";
     if (response.status === 404) return "no_match";
+    if (response.status === 401 || response.status === 403 || response.status === 429) {
+      onDiagnostic?.({ region, status: response.status, kind: "config_or_auth" });
+      return "unavailable";
+    }
     if (response.status >= 500) return "unavailable";
     return "no_match";
   } catch {
@@ -78,7 +89,7 @@ export type RegionResolution =
 export async function resolveRegionFromLoopAgentToken(
   env: GatewayEnv,
   agentToken: string,
-  options: { lookupFetch?: LookupFetch; now?: number } = {}
+  options: { lookupFetch?: LookupFetch; now?: number; onDiagnostic?: (event: RegionLookupDiagnostic) => void } = {}
 ): Promise<RegionResolution> {
   const lookupFetch = options.lookupFetch ?? fetch;
   const now = options.now ?? Date.now();
@@ -124,7 +135,7 @@ export async function resolveRegionFromLoopAgentToken(
     };
 
     for (const region of REGION_CODES) {
-      void lookupCredentialInRegion(env, region, credentialHash, lookupFetch).then((outcome) => {
+      void lookupCredentialInRegion(env, region, credentialHash, lookupFetch, options.onDiagnostic).then((outcome) => {
         if (settled) return;
         pending -= 1;
         if (outcome === "match") {

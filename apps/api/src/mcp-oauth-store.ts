@@ -1,4 +1,4 @@
-import type { McpOAuthScope } from "@twiniti/contracts";
+import type { McpOAuthScope, RegionCode } from "@twiniti/contracts";
 import {
   consumeMcpOauthCode,
   findMcpOauthRefreshToken,
@@ -9,10 +9,12 @@ import {
   insertMcpOauthRefreshToken,
   listMcpOauthGrantsForSubject,
   listMembershipsForSubject,
+  organizations,
   revokeMcpOauthGrant,
   revokeMcpOauthRefreshToken,
   type Db
 } from "@twiniti/db";
+import { eq } from "drizzle-orm";
 
 export type OauthGrantRow = NonNullable<Awaited<ReturnType<typeof getMcpOauthGrantById>>>;
 export type OauthCodeRow = NonNullable<Awaited<ReturnType<typeof consumeMcpOauthCode>>>;
@@ -60,6 +62,7 @@ export type McpOauthStore = {
   revokeRefreshToken(tokenId: string): Promise<boolean>;
   findActiveMembership(hexclaveSubject: string, organizationId: string): Promise<OauthMembership | null>;
   getBillingStatus(organizationId: string): Promise<string | null>;
+  getOrganizationResidencyRegion(organizationId: string): Promise<RegionCode | null>;
 };
 
 export function createMcpOauthStore(db: Db): McpOauthStore {
@@ -89,6 +92,15 @@ export function createMcpOauthStore(db: Db): McpOauthStore {
     async getBillingStatus(organizationId) {
       const billing = await getOrganizationBilling(db, organizationId);
       return billing?.status ?? null;
+    },
+    async getOrganizationResidencyRegion(organizationId) {
+      const rows = await db
+        .select({ residencyRegion: organizations.residencyRegion })
+        .from(organizations)
+        .where(eq(organizations.id, organizationId))
+        .limit(1);
+      const region = rows[0]?.residencyRegion;
+      return region === "us" || region === "eu" || region === "uk" ? region : null;
     }
   };
 }

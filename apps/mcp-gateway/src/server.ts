@@ -7,7 +7,6 @@ import {
   jsonRpcServiceUnavailableBody,
   legacyDeprecationHeaders,
   REGION_LOOKUP_RETRY_AFTER_SECONDS,
-  sendGatewayUnauthorized,
   writeTransportError
 } from "./gateway-http.js";
 import { registerOAuthRoutes } from "./oauth/register-routes.js";
@@ -80,12 +79,6 @@ app.route({
 
     try {
       await server.connect(transport);
-      const refreshed = await buildRequestContext(request, env);
-      if ("error" in refreshed) {
-        sendGatewayUnauthorized(reply, env);
-        return;
-      }
-      contextHolder.current = refreshed.context;
       await transport.handleRequest(request.raw, reply.raw, request.body);
     } catch (error) {
       request.log.error(error, "MCP gateway request failed");

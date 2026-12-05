@@ -125,6 +125,52 @@ afterEach(async () => {
 });
 
 describe("MCP OAuth consent approval", () => {
+  it("issues an EU regional code when the workspace home region is EU", async () => {
+    const euEnv = { ...env, REGION_CODE: "eu" } as AppEnv;
+    const signer = await createSigner();
+    const verifier = createGatewayJwtVerifier(euEnv, signer.keyResolver);
+    const store = createMemoryStore();
+    store.organizationResidencyRegion = "eu";
+    store.memberships.push(memberOf("member"));
+    const app = Fastify();
+    app.addHook("preHandler", async (request) => {
+      request.actor = userActor;
+    });
+    registerMcpOauthConsentRoutes(app, {} as never, euEnv, { store, verifier, audit: async () => undefined });
+    await app.ready();
+    open = app;
+    const request = await signer.sign(
+      {
+        client_id: CLIENT,
+        client_name: "Claude",
+        redirect_uri: REDIRECT,
+        scope: "contacts:read",
+        state: "xyz",
+        code_challenge: pkceS256Challenge(VERIFIER),
+        code_challenge_method: "S256",
+        resource: RESOURCE
+      },
+      { audience: mcpConsentAudience("eu") }
+    );
+    const response = await app.inject({
+      method: "POST",
+      url: "/api/v1/mcp-oauth/consent/approve",
+      payload: { request }
+    });
+    assert.equal(response.statusCode, 200, response.body);
+    const code = new URL(response.json().data.redirectUrl).searchParams.get("code") ?? "";
+    assert.match(code, /^eu\./);
+    await app.close();
+    open = undefined;
+  });
+
+  it("rejects approval on a non-home regional API", async () => {
+    const ctx = await setup();
+    open = ctx.app;
+    ctx.store.organizationResidencyRegion = "eu";
+    assert.equal((await approve(ctx)).statusCode, 403);
+  });
+
   it("returns a redirect with regional code, state and issuer for a verified request", async () => {
     const ctx = await setup();
     open = ctx.app;

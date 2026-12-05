@@ -1,6 +1,7 @@
+import { useHexclaveApp } from "@hexclave/react";
 import { translateLabel as t, useLanguage } from "../lib/i18n";
 import { useEffect, useMemo, useState } from "react";
-import { useSearchParams } from "react-router";
+import { useNavigate, useSearchParams } from "react-router";
 import { api } from "../lib/api";
 import type { Me } from "../lib/me";
 import { MCP_OAUTH_SCOPES_SUPPORTED, type McpOAuthScope } from "@twiniti/contracts";
@@ -17,9 +18,12 @@ const SCOPE_LABELS: Record<McpOAuthScope, string> = {
 
 export function OAuthConsentPage() {
   useLanguage();
+  const app = useHexclaveApp();
+  const navigate = useNavigate();
   const [params] = useSearchParams();
   const request = params.get("request");
   const [me, setMe] = useState<Me | null>(null);
+  const [meLoading, setMeLoading] = useState(true);
   const [selected, setSelected] = useState<McpOAuthScope[]>([...MCP_OAUTH_SCOPES_SUPPORTED]);
   const [status, setStatus] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -27,8 +31,16 @@ export function OAuthConsentPage() {
   useEffect(() => {
     api("/api/v1/me")
       .then((res) => setMe(res.data as Me))
-      .catch(() => setMe(null));
+      .catch(() => setMe(null))
+      .finally(() => setMeLoading(false));
   }, []);
+
+  useEffect(() => {
+    if (meLoading || me) return;
+    if (!app) return;
+    const returnTo = `/oauth/consent?${params.toString()}`;
+    navigate(`/sign-in?after=${encodeURIComponent(returnTo)}`, { replace: true });
+  }, [app, me, meLoading, navigate, params]);
 
   const writeScopes = useMemo(
     () => selected.filter((scope) => !scope.endsWith(":read") && scope !== "campaigns:preview"),
@@ -62,6 +74,10 @@ export function OAuthConsentPage() {
 
   if (!request) {
     return <div className="banner warning">{t("This authorization link is incomplete.")}</div>;
+  }
+
+  if (meLoading || (!me && app)) {
+    return null;
   }
 
   return (

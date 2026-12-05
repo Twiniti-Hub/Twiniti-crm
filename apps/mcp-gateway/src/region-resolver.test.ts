@@ -113,6 +113,24 @@ describe("resolveRegionFromLoopAgentToken", () => {
     assert.ok(elapsed >= 180 && elapsed < 600, `expected lookup timeout near 200ms, took ${elapsed}ms`);
   });
 
+  it("returns unavailable when any region responds 401, 403 or 429", async () => {
+    for (const status of [401, 403, 429] as const) {
+      const diagnostics: Array<{ status: number }> = [];
+      const lookupFetch: typeof fetch = async (input) => {
+        const url = input.toString();
+        if (url.includes("loop-eu.test")) return new Response(null, { status });
+        return new Response(null, { status: 404 });
+      };
+      const resolution = await resolveRegionFromLoopAgentToken(baseEnv(loopUrls), agentToken, {
+        lookupFetch,
+        onDiagnostic: (event) => diagnostics.push(event)
+      });
+      assert.deepEqual(resolution, { ok: false, reason: "unavailable" }, `status ${status}`);
+      assert.equal(diagnostics.length, 1);
+      assert.equal(diagnostics[0]?.status, status);
+    }
+  });
+
   it("returns unavailable for no-match, 503, and timeout across regions", async () => {
     const env = baseEnv(loopUrls);
     const lookupFetch: typeof fetch = async (input, init) => {

@@ -1,4 +1,5 @@
-import type { FastifyInstance } from "fastify";
+import type { FastifyInstance, FastifyRequest } from "fastify";
+import { parse as parseQueryString } from "node:querystring";
 import {
   intersectScopes,
   MCP_OAUTH_SCOPES_SUPPORTED,
@@ -29,7 +30,23 @@ function consentAudiences(): string[] {
   return (["us", "eu", "uk"] as RegionCode[]).map((region) => mcpConsentAudience(region));
 }
 
+function parseOAuthFormBody(request: FastifyRequest): Record<string, string | undefined> {
+  const raw = request.body;
+  if (typeof raw === "string") {
+    return parseQueryString(raw) as Record<string, string | undefined>;
+  }
+  if (Buffer.isBuffer(raw)) {
+    return parseQueryString(raw.toString("utf8")) as Record<string, string | undefined>;
+  }
+  return (raw ?? {}) as Record<string, string | undefined>;
+}
+
 export function registerOAuthRoutes(app: FastifyInstance, env: GatewayEnv) {
+  if (!app.hasContentTypeParser("application/x-www-form-urlencoded")) {
+    app.addContentTypeParser("application/x-www-form-urlencoded", { parseAs: "string" }, (_request, body, done) => {
+      done(null, body);
+    });
+  }
   app.get("/.well-known/oauth-protected-resource", async (_request, reply) => {
     return reply.send(protectedResourceMetadata(env));
   });
@@ -49,7 +66,20 @@ export function registerOAuthRoutes(app: FastifyInstance, env: GatewayEnv) {
   });
 
   app.post("/register", async (request, reply) => {
-    const body = request.body as { redirect_uris?: string[]; client_name?: string };
+    const body = request.body as {
+      redirect_uris?: string[];
+      client_name?: string;
+      token_endpoint_auth_method?: string;
+    };
+    if (
+      body.token_endpoint_auth_method !== undefined
+      && body.token_endpoint_auth_method !== "none"
+    ) {
+      return reply.code(400).send({
+        error: "invalid_client_metadata",
+        error_description: "token_endpoint_auth_method must be none"
+      });
+    }
     if (!Array.isArray(body.redirect_uris)) {
       return reply.code(400).send({ error: "invalid_redirect_uri" });
     }
@@ -73,6 +103,9 @@ export function registerOAuthRoutes(app: FastifyInstance, env: GatewayEnv) {
     const codeChallengeMethod = query.code_challenge_method ?? "S256";
     const scopeRaw = query.scope ?? "";
 
+    const deny = (error: string, description: string) =>
+      reply.code(400).send({ error, error_description: description, iss: env.MCP_OAUTH_ISSUER });
+
     const fail = (error: string, description: string) => {
       const result = oauthAuthorizeError(env, redirectUri, state, error, description);
       if ("redirect" in result && result.redirect) {
@@ -81,15 +114,18 @@ export function registerOAuthRoutes(app: FastifyInstance, env: GatewayEnv) {
       return reply.code(result.status).send(result.body);
     };
 
-    if (query.response_type !== "code") return fail("unsupported_response_type", "Only code response type is supported");
-    if (!clientId || !redirectUri || !codeChallenge) return fail("invalid_request", "Missing required parameters");
-    if (codeChallengeMethod !== "S256") return fail("invalid_request", "PKCE S256 is required");
-    if (resource !== env.MCP_OAUTH_RESOURCE) return fail("invalid_target", "resource does not match this MCP server");
+    if (!clientId || !redirectUri) return deny("invalid_request", "client_id and redirect_uri are required");
+    if (!codeChallenge) return deny("invalid_request", "code_challenge is required");
 
     const client = await resolveOAuthClient(env, clientId);
-    if (!client || !client.redirectUris.includes(redirectUri)) {
-      return fail("invalid_client", "Unknown client or redirect_uri");
+    if (!client) return deny("invalid_client", "Unknown client_id");
+    if (!client.redirectUris.includes(redirectUri)) {
+      return deny("invalid_client", "redirect_uri is not registered for this client");
     }
+
+    if (query.response_type !== "code") return fail("unsupported_response_type", "Only code response type is supported");
+    if (codeChallengeMethod !== "S256") return fail("invalid_request", "PKCE S256 is required");
+    if (resource !== env.MCP_OAUTH_RESOURCE) return fail("invalid_target", "resource does not match this MCP server");
 
     const requestedScopes = parseScopeList(scopeRaw);
     const scopes = requestedScopes.length > 0
@@ -119,7 +155,7 @@ export function registerOAuthRoutes(app: FastifyInstance, env: GatewayEnv) {
   });
 
   app.post("/token", async (request, reply) => {
-    const body = request.body as Record<string, string | undefined>;
+    const body = parseOAuthFormBody(request);
     const grantType = body.grant_type;
     if (grantType === "authorization_code") {
       const region = body.code ? regionFromOpaqueValue(body.code) : null;
@@ -201,7 +237,7 @@ export function registerOAuthRoutes(app: FastifyInstance, env: GatewayEnv) {
   });
 
   app.post("/revoke", async (request, reply) => {
-    const body = request.body as { token?: string };
+    const body = parseOAuthFormBody(request);
     const token = body.token;
     if (!token) return reply.code(400).send({ error: "invalid_request" });
     const { looksLikeGatewayAccessToken, verifyGatewayAccessToken } = await import("./keys.js");

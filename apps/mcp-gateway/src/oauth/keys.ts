@@ -12,6 +12,9 @@ let cachedKeys: GatewaySigningKey | null = null;
 export async function loadGatewaySigningKey(env: GatewayEnv): Promise<GatewaySigningKey> {
   if (cachedKeys) return cachedKeys;
   const kid = env.MCP_OAUTH_SIGNING_KID ?? "gateway-oauth-1";
+  if (env.DEPLOYMENT_ENV === "production" && !env.MCP_OAUTH_SIGNING_PRIVATE_JWK) {
+    throw new Error("MCP_OAUTH_SIGNING_PRIVATE_JWK is required when DEPLOYMENT_ENV=production");
+  }
   if (env.MCP_OAUTH_SIGNING_PRIVATE_JWK) {
     const parsed = JSON.parse(env.MCP_OAUTH_SIGNING_PRIVATE_JWK) as JWK;
     const privateKey = (await importJWK(parsed, parsed.alg ?? "ES256")) as CryptoKey;

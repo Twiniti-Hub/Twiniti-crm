@@ -202,6 +202,23 @@ describe("gateway region from loop agent token", () => {
     assert.deepEqual(payload, { error: "Unauthorized" });
   });
 
+  it("returns 503 with Retry-After when a region responds 401 and others miss", async () => {
+    ownership.us = false;
+    ownership.eu = false;
+    ownership.uk = false;
+    lookupStatus.eu = 401;
+    clearRegionLookupCache();
+
+    const { response, payload } = await postGateway(
+      { "x-twiniti-backend-loop": `Bearer ${agentToken}` },
+      { jsonrpc: "2.0", id: 401, method: "tools/list" }
+    );
+    assert.equal(response.status, 503);
+    assert.equal(response.headers.get("retry-after"), "30");
+    assert.deepEqual(payload, jsonRpcServiceUnavailableBody(401));
+    delete lookupStatus.eu;
+  });
+
   it("returns 503 with Retry-After when a region is cold (5xx) and others miss", async () => {
     ownership.us = false;
     ownership.eu = false;

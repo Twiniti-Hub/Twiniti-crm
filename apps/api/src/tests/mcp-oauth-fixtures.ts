@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { exportJWK, generateKeyPair, SignJWT, type JWTVerifyGetKey } from "jose";
+import type { RegionCode } from "@twiniti/contracts";
 import type {
   McpOauthStore,
   OauthCodeRow,
@@ -30,6 +31,7 @@ export type MemoryStore = McpOauthStore & {
   refreshTokens: Map<string, OauthRefreshTokenRow>;
   memberships: OauthMembership[];
   billingStatus: string | null;
+  organizationResidencyRegion: RegionCode;
 };
 
 export function createMemoryStore(): MemoryStore {
@@ -42,6 +44,7 @@ export function createMemoryStore(): MemoryStore {
     refreshTokens,
     memberships: [],
     billingStatus: "active",
+    organizationResidencyRegion: "us",
     async insertGrant(input) {
       const row = {
         id: randomUUID(),
@@ -130,6 +133,9 @@ export function createMemoryStore(): MemoryStore {
     },
     async getBillingStatus() {
       return store.billingStatus;
+    },
+    async getOrganizationResidencyRegion() {
+      return store.organizationResidencyRegion;
     }
   };
   return store;
