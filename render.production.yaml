@@ -346,6 +346,8 @@ services:
         sync: false
       - key: MCP_OAUTH_SIGNING_PRIVATE_JWK
         sync: false
+      - key: MCP_LEGACY_AUTH_SUNSET
+        sync: false
 
   - type: worker
     name: twiniti-crm-prod-worker

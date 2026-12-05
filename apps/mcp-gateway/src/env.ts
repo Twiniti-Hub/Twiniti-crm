@@ -38,7 +38,7 @@ const envSchema = z.object({
   MCP_OAUTH_CONSENT_REQUEST_TTL_SECONDS: z.coerce.number().int().positive().max(3600).default(600),
   MCP_OAUTH_ASSERTION_TTL_SECONDS: z.coerce.number().int().positive().max(300).default(60),
   OPENAI_APPS_CHALLENGE_TOKEN: z.string().optional(),
-  MCP_OAUTH_LEGACY_SUNSET_HTTP_DATE: z.string().optional()
+  MCP_LEGACY_AUTH_SUNSET: z.string().optional()
 });
 
 export type GatewayEnv = z.infer<typeof envSchema> & {
