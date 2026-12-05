@@ -99,14 +99,17 @@ verifies the JWT locally and proxies MCP to the owning region through
 `/internal/mcp-gateway/mcp` using `x-mcp-gateway-assertion` (client bearer is never forwarded).
 
 Legacy shared `MCP_GATEWAY_BEARER_TOKEN` plus `X-Twiniti-Backend-Loop` remain accepted with
-`Deprecation` and `Sunset` headers until the documented 30-day post-launch window ends.
+`Deprecation: true` on every response. When `MCP_LEGACY_AUTH_SUNSET` is set to a future ISO 8601
+date or datetime (typically about 30 days after prod OAuth launch, configured in Render at release
+time), responses also include an HTTP-date `Sunset` header until that instant passes.
 
 401 responses include `WWW-Authenticate: Bearer resource_metadata="…", scope="…"`. Dev Render
 service `twiniti-mcp-gateway-dev` stays on the **free** plan for this PR: idle spin-down can
 delay OpenAI directory scans and reviewer cold starts—consider a paid instance at submission time.
 
 Gateway env (dev): `MCP_OAUTH_ISSUER`, `MCP_OAUTH_RESOURCE`, `MCP_OAUTH_CONSENT_URL`,
-`MCP_OAUTH_SIGNING_PRIVATE_JWK` (secret), `MCP_OAUTH_SIGNING_KID`.
+`MCP_OAUTH_SIGNING_PRIVATE_JWK` (secret), `MCP_OAUTH_SIGNING_KID`,
+`MCP_LEGACY_AUTH_SUNSET` (optional ISO 8601 cut-off for legacy auth).
 
 ## Connector plugin migration
 

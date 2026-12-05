@@ -3,12 +3,8 @@ import type { FastifyInstance } from "fastify";
 import { createGatewayMcpServer } from "./gateway-server.js";
 import type { GatewayEnv } from "./env.js";
 import { buildRequestContext, resolveGatewayAuthorization } from "./request-context.js";
-import {
-  jsonRpcServiceUnavailableBody,
-  legacyDeprecationHeaders,
-  REGION_LOOKUP_RETRY_AFTER_SECONDS,
-  writeTransportError
-} from "./gateway-http.js";
+import { jsonRpcServiceUnavailableBody, REGION_LOOKUP_RETRY_AFTER_SECONDS, writeTransportError } from "./gateway-http.js";
+import { legacyDeprecationHeaders } from "./legacy-auth-sunset.js";
 import { wwwAuthenticateBearer } from "./oauth/challenge.js";
 import type { GatewayRequestContext } from "./types.js";
 
@@ -41,7 +37,7 @@ export function registerMcpRoute(app: FastifyInstance, env: GatewayEnv): void {
       }
 
       if (auth.legacy) {
-        for (const [key, value] of Object.entries(legacyDeprecationHeaders(env))) {
+        for (const [key, value] of Object.entries(legacyDeprecationHeaders())) {
           reply.raw.setHeader(key, value);
         }
       }

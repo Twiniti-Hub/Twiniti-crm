@@ -34,14 +34,6 @@ export function writeTransportError(reply: HijackedReply, error: unknown) {
   );
 }
 
-export function legacyDeprecationHeaders(env: GatewayEnv): Record<string, string> {
-  const sunset = env.MCP_OAUTH_LEGACY_SUNSET_HTTP_DATE ?? "Sat, 04 Jan 2026 00:00:00 GMT";
-  return {
-    Deprecation: "true",
-    Sunset: sunset
-  };
-}
-
 export function jsonRpcServiceUnavailableBody(requestId: unknown = null) {
   return {
     jsonrpc: "2.0" as const,
