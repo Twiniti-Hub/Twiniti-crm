@@ -74,7 +74,9 @@ export const envSchema = z.object({
   GA4_API_SECRET: z.string().optional().default(""),
   /** Optional GA4 event param (e.g. internal, agent_run) so dev and smoke traffic is filterable. */
   GA4_TRAFFIC_TYPE: z.string().optional().default(""),
-  MCP_GATEWAY_INTERNAL_SECRET: z.string().min(16).optional().default("")
+  MCP_GATEWAY_INTERNAL_SECRET: z.string().min(16).optional().default(""),
+  MCP_GATEWAY_OAUTH_ISSUER: optionalUrl,
+  MCP_GATEWAY_OAUTH_JWKS_URL: optionalUrl
 });
 
 export type AppEnv = z.infer<typeof envSchema>;

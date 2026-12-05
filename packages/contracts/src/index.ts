@@ -1102,3 +1102,5 @@ export type AgentToolName = z.infer<typeof agentToolNameSchema>;
 export type WebVisitorProfile = z.infer<typeof webVisitorIncomingPayloadSchema>;
 export type WebVisitorSettings = z.infer<typeof webVisitorSettingsSchema>;
 export type ValidateWebVisitorInstallation = z.infer<typeof validateWebVisitorInstallationSchema>;
+
+export * from "./mcp-oauth.js";
