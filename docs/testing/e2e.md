@@ -35,13 +35,18 @@ Use a dedicated test organization. A trialing or active billing state is require
 
 ## Coverage
 
-- Repeatable new-user signup with a generated unique email/password on every run.
+- Development sign-up page smoke on `loop-dev.twiniti.ai` plus sign-in with a fixed
+  `E2E_DEV_EMAIL` / `E2E_DEV_PASSWORD` account (skips when unset; never creates users).
 - Hexclave login and session/bootstrap validation for the persistent test-admin account.
 - Onboarding and billing-gate detection.
 - Authenticated route smoke coverage for overview, contacts, companies, segments, campaigns, forms, workflows, agents, deliverability, settings, billing, and help.
 - Contact creation through the **New contact** dialog (Kanban is the default Contacts view) and verification that the contact appears on the board or in List.
 
-CI can run the suite repeatedly with `E2E_LANDING_URL`, `E2E_BASE_URL`, `E2E_EMAIL`, and `E2E_PASSWORD` supplied as persistent protected repository secrets. Both URLs must use the canonical Development entry point, `https://loop-dev.twiniti.ai`; the Worker resolves the workspace's regional API after authentication. The signup test does not require a per-run credential: it generates a unique identity in Playwright. `E2E_SIGNUP_EMAIL_DOMAIN` is optional and defaults to `example.test`.
+CI supplies `E2E_BASE_URL`, `E2E_EMAIL`, and `E2E_PASSWORD` for authenticated smoke,
+and `E2E_DEV_EMAIL` / `E2E_DEV_PASSWORD` for the separate signup job. `E2E_BASE_URL`
+must stay on the canonical Development entry point `https://loop-dev.twiniti.ai`.
+The signup spec goes directly to `/sign-up` on that host (it never clicks the landing
+CTA) and refuses any non-Development hostname before interacting with auth UI.
 
 Authenticated fixtures wait for Hexclave to leave the sign-in route and render
 an authenticated workspace, onboarding, billing, or Super Admin state before a
@@ -75,11 +80,8 @@ Hexclave React 1.0.70 can change its internal hook order while refreshing a
 session, which leaves the authenticated page blank after a successful login.
 
 If the persistent authenticated test account is onboarding- or billing-gated,
-route and contact tests report the unavailable scenarios as skipped. The
-generated signup journey still covers workspace creation, Stripe test-mode
-billing, authenticated CRM access, and contact creation, but its result is
-tracked separately from the authenticated CRM promotion gate because hosted
-Checkout availability depends on external Stripe state.
+route and contact tests report the unavailable scenarios as skipped. The signup
+job is tracked separately from the authenticated CRM promotion gate.
 ## Interface language coverage (0.10.55.26)
 
 `pnpm test:canvas` also runs `tests/ui/language.spec.ts` against the real CRM shell

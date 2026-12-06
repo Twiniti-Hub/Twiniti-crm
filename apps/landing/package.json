@@ -9,7 +9,7 @@
   "scripts": {
     "build": "vite build",
     "dev": "vite",
-    "test": "tsx --test src/discoverability.test.ts",
+    "test": "tsx --test src/discoverability.test.ts src/signupUrl.test.ts",
     "typecheck": "tsc --noEmit",
     "lint": "tsc --noEmit"
   },
