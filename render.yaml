@@ -260,6 +260,8 @@ services:
     envVars:
       - key: VITE_ENVIRONMENT_LABEL
         value: Development preview
+      - key: VITE_APP_SIGNUP_URL
+        value: https://loop-dev.twiniti.ai/sign-up
       - key: VITE_GOOGLE_ANALYTICS_ID
         sync: false
 

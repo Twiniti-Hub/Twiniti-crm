@@ -7,6 +7,7 @@ interface ImportMetaEnv {
   readonly VITE_ENVIRONMENT_LABEL?: string;
   readonly VITE_GOOGLE_ANALYTICS_ID?: string;
   readonly VITE_MICROSOFT_CLARITY_ID?: string;
+  readonly VITE_APP_SIGNUP_URL?: string;
   readonly Google_Analytics?: string;
 }
 
