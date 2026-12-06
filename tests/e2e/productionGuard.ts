@@ -1,0 +1,142 @@
+import { existsSync, readFileSync } from "node:fs";
+import path from "node:path";
+import type { BrowserContext, Request } from "@playwright/test";
+
+export type ProductionBoundaries = {
+  hexclaveProductionProjectId: string;
+  productionDeniedHostnames: string[];
+  developmentAllowedHostnames: string[];
+};
+
+function resolveBoundariesPath(): string {
+  const candidates = [
+    path.join(process.cwd(), "config/e2e-production-boundaries.json"),
+    path.resolve(process.cwd(), "../config/e2e-production-boundaries.json"),
+    path.resolve(process.cwd(), "../../config/e2e-production-boundaries.json")
+  ];
+  for (const candidate of candidates) {
+    if (existsSync(candidate)) {
+      return candidate;
+    }
+  }
+  throw new Error(
+    `Missing config/e2e-production-boundaries.json (cwd=${process.cwd()})`
+  );
+}
+
+export function loadProductionBoundaries(): ProductionBoundaries {
+  const raw = JSON.parse(readFileSync(resolveBoundariesPath(), "utf8")) as ProductionBoundaries;
+  if (!raw.hexclaveProductionProjectId?.trim()) {
+    throw new Error("e2e-production-boundaries.json requires hexclaveProductionProjectId");
+  }
+  return raw;
+}
+
+export function normalizeHostname(hostname: string): string {
+  return hostname.trim().toLowerCase().replace(/\.$/, "");
+}
+
+export function isProductionDeniedHostname(hostname: string, boundaries = loadProductionBoundaries()): boolean {
+  const host = normalizeHostname(hostname);
+  if (!host) return false;
+  if (boundaries.productionDeniedHostnames.map(normalizeHostname).includes(host)) {
+    return true;
+  }
+  return host === "loop.twiniti.ai" || host.endsWith(".loop.twiniti.ai");
+}
+
+export function isDevelopmentAllowedHostname(hostname: string, boundaries = loadProductionBoundaries()): boolean {
+  const host = normalizeHostname(hostname);
+  return boundaries.developmentAllowedHostnames.map(normalizeHostname).includes(host);
+}
+
+export function referencesProductionHexclaveProject(
+  value: string,
+  boundaries = loadProductionBoundaries()
+): boolean {
+  const marker = boundaries.hexclaveProductionProjectId.trim().toLowerCase();
+  return value.toLowerCase().includes(marker);
+}
+
+export function productionGuardViolationForUrl(urlString: string): string | null {
+  let url: URL;
+  try {
+    url = new URL(urlString);
+  } catch {
+    return null;
+  }
+  if (isProductionDeniedHostname(url.hostname)) {
+    return `E2E production guard blocked URL host ${url.hostname}`;
+  }
+  if (referencesProductionHexclaveProject(urlString)) {
+    return "E2E production guard blocked URL referencing the production Hexclave project";
+  }
+  return null;
+}
+
+export function productionGuardViolationForRequest(request: Request): string | null {
+  const urlViolation = productionGuardViolationForUrl(request.url());
+  if (urlViolation) return urlViolation;
+
+  for (const [key, value] of Object.entries(request.headers())) {
+    if (referencesProductionHexclaveProject(`${key}:${value}`)) {
+      return "E2E production guard blocked request headers referencing the production Hexclave project";
+    }
+  }
+
+  const body = request.postData();
+  if (body && referencesProductionHexclaveProject(body)) {
+    return "E2E production guard blocked request body referencing the production Hexclave project";
+  }
+
+  return null;
+}
+
+export class E2EProductionGuardError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "E2EProductionGuardError";
+  }
+}
+
+export async function installProductionGuard(context: BrowserContext): Promise<void> {
+  await context.route("**/*", async (route) => {
+    const violation = productionGuardViolationForRequest(route.request());
+    if (violation) {
+      await route.abort("blockedbyclient");
+      return;
+    }
+    await route.continue();
+  });
+
+  context.on("page", (page) => {
+    page.on("framenavigated", (frame) => {
+      if (frame.parentFrame()) return;
+      const violation = productionGuardViolationForUrl(frame.url());
+      if (violation) {
+        throw new E2EProductionGuardError(violation);
+      }
+    });
+  });
+}
+
+export function assertDevelopmentE2eBaseUrl(rawBaseUrl: string | undefined): void {
+  const trimmed = rawBaseUrl?.trim();
+  if (!trimmed) {
+    throw new Error("E2E_BASE_URL must be set to a Development host before running Playwright");
+  }
+  let host: string;
+  try {
+    host = new URL(trimmed).hostname;
+  } catch {
+    throw new Error(`E2E_BASE_URL is not a valid URL: ${trimmed}`);
+  }
+  if (isProductionDeniedHostname(host)) {
+    throw new Error(`E2E_BASE_URL points at production host ${host}`);
+  }
+  if (!isDevelopmentAllowedHostname(host)) {
+    throw new Error(
+      `E2E_BASE_URL host ${host} is not in the Development allowlist (loop-dev or dev onrender origins)`
+    );
+  }
+}
