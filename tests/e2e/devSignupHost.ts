@@ -1,4 +1,8 @@
-const PRODUCTION_APP_HOST = "loop.twiniti.ai";
+import {
+  isProductionDeniedHostname,
+  normalizeHostname,
+  productionGuardViolationForUrl
+} from "./productionGuard";
 
 export function resolveDevAppHostname(): string {
   const base = process.env.E2E_BASE_URL?.trim() || "https://loop-dev.twiniti.ai";
@@ -6,18 +10,23 @@ export function resolveDevAppHostname(): string {
 }
 
 export function assertDevSignupHostname(hostname: string): void {
-  if (hostname === PRODUCTION_APP_HOST) {
+  if (isProductionDeniedHostname(hostname)) {
     throw new Error(
-      `E2E signup refused: ${PRODUCTION_APP_HOST} is production — configure E2E_BASE_URL to loop-dev`
+      `E2E signup refused: ${hostname} is a production host — configure E2E_BASE_URL to loop-dev`
     );
   }
   const expected = resolveDevAppHostname();
-  if (hostname !== expected) {
+  if (normalizeHostname(hostname) !== normalizeHostname(expected)) {
     throw new Error(`E2E signup refused: expected host ${expected}, got ${hostname}`);
   }
 }
 
 export function devSignUpUrl(): string {
   const base = process.env.E2E_BASE_URL?.trim() || "https://loop-dev.twiniti.ai";
-  return new URL("/sign-up", base.endsWith("/") ? base : `${base}/`).toString();
+  const signUp = new URL("/sign-up", base.endsWith("/") ? base : `${base}/`);
+  const violation = productionGuardViolationForUrl(signUp.toString());
+  if (violation) {
+    throw new Error(violation);
+  }
+  return signUp.toString();
 }
