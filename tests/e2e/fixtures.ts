@@ -1,4 +1,5 @@
 import { test as base, expect, type Page } from "@playwright/test";
+import { installProductionGuard } from "./productionGuard";
 
 async function waitForAuthenticatedShell(page: Page) {
   await expect(page).not.toHaveURL(/\/sign-in(?:[/?#]|$)/, { timeout: 60_000 });
@@ -22,6 +23,10 @@ async function waitForAuthenticatedShell(page: Page) {
 }
 
 export const test = base.extend<{ signedInPage: Page }>({
+  context: async ({ context }, use) => {
+    await installProductionGuard(context);
+    await use(context);
+  },
   signedInPage: async ({ page }, use) => {
     const email = process.env.E2E_EMAIL;
     const password = process.env.E2E_PASSWORD;

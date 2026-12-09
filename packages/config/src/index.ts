@@ -22,6 +22,9 @@ export const envSchema = z.object({
   DATABASE_URL_UK: z.string().optional().default(""),
   REGION_CODE: regionCodeSchema.default("us"),
   REGIONAL_APP_URL: optionalUrl,
+  REGIONAL_APP_URL_US: optionalUrl,
+  REGIONAL_APP_URL_EU: optionalUrl,
+  REGIONAL_APP_URL_UK: optionalUrl,
   HEXCLAVE_BASE_URL: optionalUrl,
   HEXCLAVE_PROJECT_ID: z.string().optional().default(""),
   HEXCLAVE_SECRET_SERVER_KEY: z.string().optional().default(""),
@@ -73,7 +76,10 @@ export const envSchema = z.object({
   /** GA4 Measurement Protocol API secret from the GA4 stream settings. */
   GA4_API_SECRET: z.string().optional().default(""),
   /** Optional GA4 event param (e.g. internal, agent_run) so dev and smoke traffic is filterable. */
-  GA4_TRAFFIC_TYPE: z.string().optional().default("")
+  GA4_TRAFFIC_TYPE: z.string().optional().default(""),
+  MCP_GATEWAY_INTERNAL_SECRET: z.string().min(16).optional().default(""),
+  MCP_GATEWAY_OAUTH_ISSUER: optionalUrl,
+  MCP_GATEWAY_OAUTH_JWKS_URL: optionalUrl
 });
 
 export type AppEnv = z.infer<typeof envSchema>;

@@ -66,6 +66,18 @@ services:
         sync: false
       - key: BOOTSTRAP_OWNER_SUBJECT
         sync: false
+      - key: REGIONAL_APP_URL_US
+        value: https://twiniti-crm-dev-us.onrender.com
+      - key: REGIONAL_APP_URL_EU
+        value: https://twiniti-crm-dev-eu.onrender.com
+      - key: REGIONAL_APP_URL_UK
+        value: https://twiniti-crm-dev-uk.onrender.com
+      - key: VITE_REGIONAL_APP_URL_US
+        value: https://twiniti-crm-dev-us.onrender.com
+      - key: VITE_REGIONAL_APP_URL_EU
+        value: https://twiniti-crm-dev-eu.onrender.com
+      - key: VITE_REGIONAL_APP_URL_UK
+        value: https://twiniti-crm-dev-uk.onrender.com
 
   - type: web
     name: twiniti-crm-dev-api-eu
@@ -134,6 +146,18 @@ services:
         sync: false
       - key: BOOTSTRAP_OWNER_SUBJECT
         sync: false
+      - key: REGIONAL_APP_URL_US
+        value: https://twiniti-crm-dev-us.onrender.com
+      - key: REGIONAL_APP_URL_EU
+        value: https://twiniti-crm-dev-eu.onrender.com
+      - key: REGIONAL_APP_URL_UK
+        value: https://twiniti-crm-dev-uk.onrender.com
+      - key: VITE_REGIONAL_APP_URL_US
+        value: https://twiniti-crm-dev-us.onrender.com
+      - key: VITE_REGIONAL_APP_URL_EU
+        value: https://twiniti-crm-dev-eu.onrender.com
+      - key: VITE_REGIONAL_APP_URL_UK
+        value: https://twiniti-crm-dev-uk.onrender.com
 
   - type: web
     name: twiniti-crm-dev-api-uk
@@ -202,6 +226,18 @@ services:
         sync: false
       - key: BOOTSTRAP_OWNER_SUBJECT
         sync: false
+      - key: REGIONAL_APP_URL_US
+        value: https://twiniti-crm-dev-us.onrender.com
+      - key: REGIONAL_APP_URL_EU
+        value: https://twiniti-crm-dev-eu.onrender.com
+      - key: REGIONAL_APP_URL_UK
+        value: https://twiniti-crm-dev-uk.onrender.com
+      - key: VITE_REGIONAL_APP_URL_US
+        value: https://twiniti-crm-dev-us.onrender.com
+      - key: VITE_REGIONAL_APP_URL_EU
+        value: https://twiniti-crm-dev-eu.onrender.com
+      - key: VITE_REGIONAL_APP_URL_UK
+        value: https://twiniti-crm-dev-uk.onrender.com
 
   - type: web
     name: twiniti-crm-dev-landing
@@ -224,6 +260,8 @@ services:
     envVars:
       - key: VITE_ENVIRONMENT_LABEL
         value: Development preview
+      - key: VITE_APP_SIGNUP_URL
+        value: https://loop-dev.twiniti.ai/sign-up
       - key: VITE_GOOGLE_ANALYTICS_ID
         sync: false
 
@@ -244,17 +282,33 @@ services:
         value: production
       - key: DEPLOYMENT_ENV
         value: development
-      - key: DEFAULT_REGION
-        value: us
       - key: ENABLED_BACKENDS
         value: loop
       - key: MCP_GATEWAY_BEARER_TOKEN
         sync: false
+      - key: MCP_GATEWAY_INTERNAL_SECRET
+        sync: false
+      - key: REGION_LOOKUP_CACHE_TTL_MS
+        value: "60000"
+      - key: REGION_LOOKUP_TIMEOUT_MS
+        value: "3000"
       - key: LOOP_MCP_URL_US
         sync: false
       - key: LOOP_MCP_URL_EU
         sync: false
       - key: LOOP_MCP_URL_UK
+        sync: false
+      - key: MCP_OAUTH_ISSUER
+        value: https://loop-mcp-dev.twiniti.ai
+      - key: MCP_OAUTH_RESOURCE
+        value: https://loop-mcp-dev.twiniti.ai
+      - key: MCP_OAUTH_CONSENT_URL
+        value: https://loop-dev.twiniti.ai/oauth/consent
+      - key: MCP_OAUTH_SIGNING_PRIVATE_JWK
+        sync: false
+      - key: MCP_OAUTH_SIGNING_KID
+        value: gateway-oauth-dev-1
+      - key: MCP_LEGACY_AUTH_SUNSET
         sync: false
 
   - type: web

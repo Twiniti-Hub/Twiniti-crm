@@ -90,7 +90,7 @@ export function requireActor(request: FastifyRequest): AuthActor {
 }
 
 export function requireUserRole(actor: AuthActor, role: CrmRole | "viewer" | "analyst" | "marketer" | "owner" | "admin" | "member") {
-  if (actor.type === "agent") {
+  if (actor.type === "agent" || actor.type === "delegated") {
     const error = new Error(`Agent credentials cannot satisfy user role ${role}; use scoped agent endpoints`) as Error & {
       statusCode: number;
     };
@@ -168,8 +168,11 @@ export function sendError(reply: FastifyReply, error: unknown) {
   const explicitCode = typeof error === "object" && error && "errorCode" in error
     ? String((error as { errorCode: string }).errorCode)
     : undefined;
+  const details = typeof error === "object" && error && "errorDetails" in error
+    ? (error as { errorDetails: Record<string, unknown> }).errorDetails
+    : undefined;
   const code = explicitCode ?? errorCodeForHttpStatus(httpStatus);
   return reply.code(httpStatus).send({
-    error: { code, message }
+    error: { code, message, ...(details ? { details } : {}) }
   });
 }

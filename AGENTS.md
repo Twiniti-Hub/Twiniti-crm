@@ -1,5 +1,16 @@
 # Agent instructions (Twiniti CRM)
 
+## MCP gateway subscriber OAuth (0.10.56.0)
+
+TWI-1128: the central MCP gateway (`apps/mcp-gateway`) hosts subscriber OAuth 2.1 (Option B):
+RFC 9728 PRM, gateway AS routes, JWKS, PKCE S256, DCR/CIMD, dual legacy
+`MCP_GATEWAY_BEARER_TOKEN` + agent header until `MCP_LEGACY_AUTH_SUNSET` (optional ISO 8601,
+set in Render at prod OAuth launch, ~30 days out). Grants and refresh tokens live in
+regional DBs (additive migration `0030_mcp_oauth.sql`); the gateway signs access tokens and
+uses `x-mcp-gateway-assertion` to regional `/internal/mcp-gateway/mcp` (no client token
+passthrough). Launch `scopes_supported` include writes; consent and Connected apps UI live in
+`apps/web`. Regional APIs need `MCP_GATEWAY_OAUTH_ISSUER` and `MCP_GATEWAY_OAUTH_JWKS_URL`.
+
 ## Interface languages (0.10.55.26)
 
 TWI-1124: the application shell offers English (default), French, Spanish and

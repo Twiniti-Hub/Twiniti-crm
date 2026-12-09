@@ -10,6 +10,9 @@ import { assertProductionApiConfiguration, hasHexclaveServerConfiguration, loadE
 import { ensureBootstrapOrg, getDb, getPool, scopedDb } from "@twiniti/db";
 import { registerAuthHook, requireActor, requireSuperAdmin } from "./auth-hook.js";
 import { registerMcpRoutes } from "./mcp.js";
+import { registerMcpGatewayInternalRoutes } from "./routes/mcp-gateway-internal.js";
+import { registerMcpOauthConsentRoutes } from "./routes/mcp-oauth-consent.js";
+import { registerMcpOauthInternalRoutes } from "./routes/mcp-oauth-internal.js";
 import { registerBillingRoutes } from "./routes/billing.js";
 import { registerBoardRoutes } from "./routes/boards.js";
 import { registerCrmRoutes } from "./routes/crm.js";
@@ -71,6 +74,8 @@ await app.register(rawBody, {
 });
 
 registerAuthHook(app, db, env, pool);
+registerMcpGatewayInternalRoutes(app, db, env);
+registerMcpOauthInternalRoutes(app, db, env, pool);
 
 app.get("/health", async () => ({
   status: "ok",
@@ -102,6 +107,7 @@ registerWebsiteContactRoutes(app, env);
 registerResendWebhookRoutes(app, db, env);
 await registerWebVisitorRoutes(app, db, env.WV_CREDENTIAL_ENCRYPTION_KEY || env.RESEND_CREDENTIAL_ENCRYPTION_KEY);
 await registerContactSyncRoutes(app, db, env);
+registerMcpOauthConsentRoutes(app, db, env);
 await registerMcpRoutes(app, db, env, pool);
 
 app.get("/docs", async (_, reply) => reply.redirect("/documentation"));

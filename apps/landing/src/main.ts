@@ -16,6 +16,7 @@ import {
   shouldLoadClientGoogleAnalytics,
   trackPageView
 } from "@twiniti/analytics";
+import { resolveSignUpUrl } from "./signupUrl";
 
 // Trial sub-line shown under both "Start free" buttons. George is deciding the
 // final wording (pending), so change it here only.
@@ -31,7 +32,7 @@ const googleAnalyticsId = shouldLoadClientGoogleAnalytics(googleAnalyticsIdRaw, 
 const microsoftClarityId = import.meta.env.VITE_MICROSOFT_CLARITY_ID?.trim() || "xyd0gcl234";
 const analyticsConfigured = Boolean(googleAnalyticsId || microsoftClarityId);
 
-const SIGN_UP_URL = "https://loop.twiniti.ai/sign-up";
+const SIGN_UP_URL = resolveSignUpUrl();
 const SIGN_IN_PATH = "/sign-in";
 const logoPath = "/branding/loop-logo-light.png";
 
