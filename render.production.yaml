@@ -303,13 +303,14 @@ services:
       - key: GATEWAY_FORWARD_TIMEOUT_MS
         value: "10000"
 
+  # Adopted manual service srv-dc9jgce8bjmc73bmjmpg (created 2026-12-04, pinned to mcp-gateway-release). Blueprint sync must adopt it by name, not recreate it.
   - type: web
     name: twiniti-mcp-gateway-prod
     runtime: node
     plan: free
     region: frankfurt
-    branch: production
-    autoDeployTrigger: checksPass
+    branch: mcp-gateway-release
+    autoDeployTrigger: commit
     buildCommand: pnpm install --frozen-lockfile && pnpm --filter @twiniti/mcp-gateway build
     startCommand: pnpm --filter @twiniti/mcp-gateway start
     healthCheckPath: /health
