@@ -2,11 +2,13 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   assertDevelopmentE2eBaseUrl,
+  developmentCrmHealthLooksReady,
   isDevelopmentAllowedHostname,
   isProductionDeniedHostname,
   loadProductionBoundaries,
   productionGuardViolationForUrl,
-  referencesProductionHexclaveProject
+  referencesProductionHexclaveProject,
+  resolveDevelopmentCrmHealthUrl
 } from "./productionGuard";
 
 const boundaries = loadProductionBoundaries();
@@ -63,4 +65,28 @@ test("assertDevelopmentE2eBaseUrl rejects production and accepts Development", (
   );
   assert.doesNotThrow(() => assertDevelopmentE2eBaseUrl("https://loop-dev.twiniti.ai"));
   assert.doesNotThrow(() => assertDevelopmentE2eBaseUrl("https://twiniti-crm-dev-us.onrender.com"));
+});
+
+test("resolveDevelopmentCrmHealthUrl maps canonical loop-dev to Dev US API health", () => {
+  assert.equal(
+    resolveDevelopmentCrmHealthUrl("https://loop-dev.twiniti.ai"),
+    "https://twiniti-crm-dev-us.onrender.com/health"
+  );
+  assert.equal(
+    resolveDevelopmentCrmHealthUrl("https://twiniti-crm-dev-us.onrender.com/app"),
+    "https://twiniti-crm-dev-us.onrender.com/health"
+  );
+});
+
+test("developmentCrmHealthLooksReady accepts CRM API payloads only", () => {
+  assert.equal(
+    developmentCrmHealthLooksReady(
+      JSON.stringify({ status: "ok", service: "twiniti-crm-api", regionCode: "us" })
+    ),
+    true
+  );
+  assert.equal(
+    developmentCrmHealthLooksReady(JSON.stringify({ ok: true, service: "twiniti-loop-router" })),
+    false
+  );
 });

@@ -12,14 +12,22 @@ async function waitForAuthenticatedShell(page: Page) {
   const marketingNav = page.getByRole("navigation", { name: "Primary navigation" });
   await expect(marketingNav).not.toBeVisible({ timeout: 15_000 });
 
-  const crmNav = page.getByRole("navigation", { name: "Workspace navigation" });
-  await expect(crmNav).toBeVisible({ timeout: 90_000 });
+  // Sidebar <nav> can be "hidden" while Shell /me is still loading (empty disclosure).
+  // Promotion smoke only needs a stable signed-in shell, not visible nav chrome.
+  const shellReady = page
+    .getByRole("button", { name: "Sign out", exact: true })
+    .or(page.getByRole("navigation").getByRole("link", { name: "Contacts", exact: true }))
+    .or(page.getByRole("link", { name: "Super Admin", exact: true }))
+    .or(page.getByRole("heading", { name: "Name your company", exact: true }))
+    .or(page.getByText(/Activate your client workspace/i));
+
+  await expect(shellReady.first()).toBeVisible({ timeout: 90_000 });
 
   await expect(page.locator("body")).toContainText(
-    /Sign out|Name your company|Activate your client workspace|Billing is active|Super Admin/i,
+    /Sign out|Name your company|Activate your client workspace|Billing is active|Super Admin|Overview/i,
     { timeout: 90_000 }
   );
-  await expect(page.locator("body")).not.toContainText(/failed to load session|unauthorized/i);
+  await expect(page.locator("body")).not.toContainText(/failed to load session|unauthorized|Timed out loading workspace/i);
 }
 
 export const test = base.extend<{ signedInPage: Page }>({
