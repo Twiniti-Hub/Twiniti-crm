@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- TWI-1137: harden the Development promotion E2E gate by warming regional CRM `/health` and the sign-in surface (not router-only readiness), bounding curl timeouts for Render cold starts, and waiting for shell-ready controls in Playwright instead of an empty workspace `<nav>`. No database or package-version change.
+
 - TWI-1128: add `@twiniti/mcp-gateway`, a Streamable HTTP façade that aggregates Loop and Needful Things MCP tools behind one endpoint with namespaced tools (`loop.*`, `nt.*`), per-backend credential headers, and regional URL selection. Includes integration tests, architecture documentation, and a Development Render service stub. No database or package-version change.
 
 - Revision 0.10.55.26 (TWI-1124): add a top-right interface-language selector with English by default and French, Spanish and Portuguese labels across the signed-in CRM. Persist the browser preference, update labels without losing form drafts, and localize shared calendar/chart controls and accessibility labels. Preserve customer content, custom properties, CSV headers, API values, public pages and authentication flows. Add multilingual browser coverage and code, agent and user documentation. No database or package-version change.

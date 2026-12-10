@@ -35,23 +35,11 @@ jobs:
         env:
           E2E_BASE_URL: ${{ secrets.E2E_BASE_URL }}
         run: pnpm --filter @twiniti/landing exec tsx ../../scripts/e2e/assert-development-base-url.ts
-      # Wait for the regional app that E2E hits so smoke does not race Render deploy.
-      - name: Wait for Development US health
+      # Warm the regional CRM API + sign-in surface (router /health alone is insufficient).
+      - name: Wait for Development CRM health
         env:
           E2E_BASE_URL: ${{ secrets.E2E_BASE_URL }}
-        run: |
-          set -euo pipefail
-          base="${E2E_BASE_URL%/}"
-          for i in $(seq 1 36); do
-            if curl -fsS "$base/health" | grep -Eq '"status":"ok"|"ok":true'; then
-              echo "Development health ok"
-              exit 0
-            fi
-            echo "waiting for health ($i/36)"
-            sleep 5
-          done
-          echo "::error::Development US health did not become ready in time"
-          exit 1
+        run: pnpm --filter @twiniti/landing exec tsx ../../scripts/e2e/wait-development-crm-health.ts
       # Promotion evidence is the authenticated CRM smoke only. Signup/Stripe is a
       # longer journey tracked separately so a Checkout flake cannot block release.
       # Do not pass a bare `--` before the file path: Playwright treats args after

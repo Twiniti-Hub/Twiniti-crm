@@ -8,7 +8,13 @@ test.describe("Twiniti CRM authenticated application", () => {
   test("logs in and reaches a valid workspace state", async ({ signedInPage: page }) => {
     await expect(page).not.toHaveURL(/sign-in/);
     await expect(page.getByRole("navigation", { name: "Primary navigation" })).not.toBeVisible();
-    await expect(page.getByRole("navigation", { name: "Workspace navigation" })).toBeVisible();
+    await expect(
+      page
+        .getByRole("button", { name: "Sign out", exact: true })
+        .or(page.getByRole("heading", { name: "Name your company", exact: true }))
+        .or(page.getByText(/Activate your client workspace/i))
+        .or(page.getByRole("link", { name: "Super Admin", exact: true }))
+    ).toBeVisible();
     await expect(page.locator("body")).not.toContainText(/failed to load session|unauthorized|Timed out loading workspace/i);
     await expect(page.locator("body")).toContainText(/Onboarding|Billing|Overview|Super Admin|Sign out/i);
   });

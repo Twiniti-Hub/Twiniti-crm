@@ -140,3 +140,25 @@ export function assertDevelopmentE2eBaseUrl(rawBaseUrl: string | undefined): voi
     );
   }
 }
+
+/** Regional CRM API health used to warm the cell Playwright hits (not the router-only /health). */
+export function resolveDevelopmentCrmHealthUrl(rawBaseUrl: string): string {
+  assertDevelopmentE2eBaseUrl(rawBaseUrl);
+  const base = new URL(rawBaseUrl.endsWith("/") ? rawBaseUrl : `${rawBaseUrl}/`);
+  const host = normalizeHostname(base.hostname);
+
+  if (host === "loop-dev.twiniti.ai") {
+    return "https://twiniti-crm-dev-us.onrender.com/health";
+  }
+
+  if (host.startsWith("twiniti-crm-dev-") && host.endsWith(".onrender.com")) {
+    return new URL("/health", base).toString();
+  }
+
+  return new URL("/health", base).toString();
+}
+
+export function developmentCrmHealthLooksReady(responseBody: string): boolean {
+  return /"status"\s*:\s*"ok"|"ok"\s*:\s*true/.test(responseBody)
+    && /twiniti-crm-api|regionCode/.test(responseBody);
+}
