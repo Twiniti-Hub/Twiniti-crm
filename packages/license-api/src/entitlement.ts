@@ -15,21 +15,26 @@ export function workspacePeriodEnd(billing: WorkspaceBillingPeriod): Date | null
   return billing.status === "trialing" ? billing.trialEnd : billing.currentPeriodEnd;
 }
 
+/** Inclusive entitlement cutoff (ms since epoch); null means no period cap for active workspaces. */
+export function workspaceEntitlementDeadlineMs(billing: WorkspaceBillingPeriod): number | null {
+  if (billing.status === "trialing") {
+    return billing.trialEnd?.getTime() ?? null;
+  }
+  if (billing.status === "active") {
+    if (!billing.currentPeriodEnd) return null;
+    return billing.currentPeriodEnd.getTime() + ACTIVE_PERIOD_END_RESYNC_GRACE_MS;
+  }
+  return 0;
+}
+
 export function isWorkspaceEntitled(
   billing: WorkspaceBillingPeriod | null | undefined,
   now: number = Date.now()
 ): boolean {
-  if (!billing) return false;
-  const status = billing.status;
-  if (status === "trialing") {
-    if (!billing.trialEnd) return false;
-    return now < billing.trialEnd.getTime();
-  }
-  if (status === "active") {
-    if (!billing.currentPeriodEnd) return true;
-    return now < billing.currentPeriodEnd.getTime() + ACTIVE_PERIOD_END_RESYNC_GRACE_MS;
-  }
-  return false;
+  if (!billing || !["active", "trialing"].includes(billing.status)) return false;
+  const deadline = workspaceEntitlementDeadlineMs(billing);
+  if (deadline === null) return true;
+  return now < deadline;
 }
 
 export function isWorkspacePeriodExpired(billing: WorkspaceBillingPeriod, now: number): boolean {
@@ -90,13 +95,16 @@ export function localEntitlement(billing: Billing | null, verification: LicenseV
   if (check?.expiresAt && Date.parse(check.expiresAt) <= now) return result("license_denied");
   if (["expired", "revoked", "suspended"].includes(check?.licenseStatus ?? "")) return result("license_denied");
   if (!isWorkspaceEntitled(billing, now)) return result("expired");
-  const periodEnd = workspacePeriodEnd(billing);
+  const entitlementDeadline = workspaceEntitlementDeadlineMs(billing);
   const checkedAt = Date.parse(verification?.checkedAt ?? "");
   const confirmedTrial = billing.status === "trialing" && billing.stripeSubscriptionStatus === "trialing"
     && billing.stripeSubscriptionId && billing.trialStart && billing.trialEnd;
   const base = check?.decision === "allow" ? checkedAt : confirmedTrial ? billing.trialStart!.getTime() : NaN;
-  const deadline = Math.min(base + LICENSE_OUTAGE_GRACE_MS, periodEnd?.getTime() ?? Infinity,
-    check?.expiresAt ? Date.parse(check.expiresAt) : Infinity);
+  const deadline = Math.min(
+    base + LICENSE_OUTAGE_GRACE_MS,
+    entitlementDeadline ?? Infinity,
+    check?.expiresAt ? Date.parse(check.expiresAt) : Infinity
+  );
   const allowed = Number.isFinite(deadline) && now < deadline;
   const fresh = check?.decision === "allow" && now - checkedAt < LICENSE_REFRESH_MS && !verification?.failureReason;
   if (fresh && allowed) return result(billing.status);

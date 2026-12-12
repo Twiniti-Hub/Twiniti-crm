@@ -50,6 +50,34 @@ test("isWorkspaceEntitled locks failed-payment statuses immediately", () => {
   }
 });
 
+test("localEntitlement applies active renewal grace for web and API-key paths", () => {
+  const periodEnd = Date.parse("2026-11-05T12:00:00Z");
+  const activeBilling = {
+    status: "active",
+    stripeSubscriptionStatus: "active",
+    stripeSubscriptionId: "sub_active",
+    trialStart: null,
+    trialEnd: null,
+    currentPeriodEnd: new Date(periodEnd)
+  };
+  const verified = recordVerification(null, allow, periodEnd - 60_000);
+  const inGrace = localEntitlement(
+    activeBilling,
+    verified,
+    periodEnd + ACTIVE_PERIOD_END_RESYNC_GRACE_MS - 60_000
+  );
+  assert.equal(inGrace.billingStatus, "active");
+  const locked = localEntitlement(
+    activeBilling,
+    verified,
+    periodEnd + ACTIVE_PERIOD_END_RESYNC_GRACE_MS + 60_000
+  );
+  assert.equal(locked.billingStatus, "expired");
+  assert.equal(localEntitlement({ ...activeBilling, status: "past_due" }, null, periodEnd + 60_000).billingStatus, "past_due");
+  const trialAtEnd = { ...billing, trialEnd: new Date(periodEnd), trialStart: new Date(periodEnd - 86400000) };
+  assert.equal(localEntitlement(trialAtEnd, null, periodEnd).billingStatus, "expired");
+});
+
 test("unconfirmed or ended Stripe trials never grant temporary access", () => {
   assert.equal(localEntitlement({ ...billing, stripeSubscriptionId: null }, null, now).billingStatus, "license_unavailable");
   assert.equal(localEntitlement({ ...billing, trialEnd: new Date(now - 1) }, null, now).billingStatus, "expired");

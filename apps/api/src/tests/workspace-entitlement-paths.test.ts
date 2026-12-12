@@ -4,7 +4,9 @@ import type { AuthActor } from "@twiniti/auth";
 import {
   ACTIVE_PERIOD_END_RESYNC_GRACE_MS,
   effectiveOrganizationBillingStatus,
-  isWorkspaceEntitled
+  isWorkspaceEntitled,
+  localEntitlement,
+  recordVerification
 } from "@twiniti/license-api";
 import { isBillingExemptApiPath, shouldBlockWorkspaceForBilling } from "../auth-billing-gate.js";
 
@@ -24,22 +26,25 @@ function mcpAllowsBillingStatus(status: string | null): boolean {
 }
 
 const periodEnd = Date.parse("2026-11-05T12:00:00Z");
-const activeBilling = { status: "active", trialEnd: null, currentPeriodEnd: new Date(periodEnd) };
+const allow = { decision: "allow" as const, reasonCode: "LICENSE_VALID", organizationId: "org", userId: "user" };
+const activeBilling = {
+  status: "active",
+  stripeSubscriptionStatus: "active",
+  stripeSubscriptionId: "sub_active",
+  trialStart: null,
+  trialEnd: null,
+  currentPeriodEnd: new Date(periodEnd)
+};
 
-test("auth-hook 402 uses effective billing status from shared entitlement", () => {
-  const inGrace = effectiveOrganizationBillingStatus(
-    activeBilling,
-    periodEnd + ACTIVE_PERIOD_END_RESYNC_GRACE_MS - 60_000
-  );
-  assert.equal(inGrace, "active");
-  assert.equal(shouldBlockWorkspaceForBilling(actor(inGrace!), "/api/v1/contacts"), false);
+test("auth-hook 402 uses localEntitlement billing status from shared renewal grace", () => {
+  const verified = recordVerification(null, allow, periodEnd - 60_000);
+  const inGrace = localEntitlement(activeBilling, verified, periodEnd + ACTIVE_PERIOD_END_RESYNC_GRACE_MS - 60_000);
+  assert.equal(inGrace.billingStatus, "active");
+  assert.equal(shouldBlockWorkspaceForBilling(actor(inGrace.billingStatus), "/api/v1/contacts"), false);
 
-  const locked = effectiveOrganizationBillingStatus(
-    activeBilling,
-    periodEnd + ACTIVE_PERIOD_END_RESYNC_GRACE_MS + 60_000
-  );
-  assert.equal(locked, "expired");
-  assert.equal(shouldBlockWorkspaceForBilling(actor(locked!), "/api/v1/contacts"), true);
+  const locked = localEntitlement(activeBilling, verified, periodEnd + ACTIVE_PERIOD_END_RESYNC_GRACE_MS + 60_000);
+  assert.equal(locked.billingStatus, "expired");
+  assert.equal(shouldBlockWorkspaceForBilling(actor(locked.billingStatus), "/api/v1/contacts"), true);
   assert.equal(isBillingExemptApiPath("/api/v1/billing"), true);
 });
 

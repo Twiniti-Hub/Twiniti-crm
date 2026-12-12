@@ -76,7 +76,7 @@ jobs:
             echo "::notice::Skipping trial-expiry E2E — E2E_STRIPE_SECRET_KEY is not set."
           elif [ "$E2E_TRIAL_EXPIRY_ENABLED" != "true" ]; then
             echo "run=false" >> "$GITHUB_OUTPUT"
-            echo "::notice::Skipping trial-expiry E2E — set repository variable E2E_TRIAL_EXPIRY_ENABLED=true when ready to run. Requires secrets E2E_STRIPE_SECRET_KEY (sk_test_/rk_test_), E2E_STRIPE_PRICE_ID (same Price as Dev US STRIPE_PRICE_ID), and Dev US LICENSE_DEV_AUTO_TRIAL=false so API /me and contacts return billingStatus expired (not synthetic trialing) after the Stripe trial ends; until #221 lands, keep the variable false."
+            echo "::notice::Skipping trial-expiry E2E — set repository variable E2E_TRIAL_EXPIRY_ENABLED=true when ready to run. Requires secrets E2E_STRIPE_SECRET_KEY (sk_test_/rk_test_), E2E_STRIPE_PRICE_ID (same Price as Dev US STRIPE_PRICE_ID), and Dev US LICENSE_DEV_AUTO_TRIAL=false so API /me and contacts return billingStatus expired (not synthetic trialing) after the Stripe trial ends."
           else
             echo "run=true" >> "$GITHUB_OUTPUT"
           fi
