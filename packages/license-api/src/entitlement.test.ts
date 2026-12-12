@@ -1,6 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { localEntitlement, recordVerification } from "./entitlement.js";
+import {
+  isWorkspaceEntitled,
+  isWorkspacePeriodExpired,
+  localEntitlement,
+  recordVerification
+} from "./entitlement.js";
 
 const now = Date.parse("2026-11-05T12:00:00Z");
 const billing = { status: "trialing", stripeSubscriptionStatus: "trialing", stripeSubscriptionId: "sub_test", trialStart: new Date(now - 3600000), trialEnd: new Date(now + 6 * 86400000), currentPeriodEnd: null };
@@ -12,6 +17,18 @@ test("confirmed new trial grants bounded access while provisioning is pending", 
   assert.equal(result.warning?.graceUntil, new Date(now + 23 * 3600000).toISOString());
   assert.equal(localEntitlement(billing, null, now + 24 * 3600000).billingStatus, "license_unavailable");
 });
+test("isWorkspaceEntitled treats trialEnd equal to now as expired", () => {
+  const boundary = Date.parse("2026-11-05T12:00:00Z");
+  const row = {
+    status: "trialing",
+    trialEnd: new Date(boundary),
+    currentPeriodEnd: null
+  };
+  assert.equal(isWorkspacePeriodExpired(row, boundary), true);
+  assert.equal(isWorkspaceEntitled(row, boundary), false);
+  assert.equal(isWorkspaceEntitled(row, boundary - 1), true);
+});
+
 test("unconfirmed or ended Stripe trials never grant temporary access", () => {
   assert.equal(localEntitlement({ ...billing, stripeSubscriptionId: null }, null, now).billingStatus, "license_unavailable");
   assert.equal(localEntitlement({ ...billing, trialEnd: new Date(now - 1) }, null, now).billingStatus, "expired");

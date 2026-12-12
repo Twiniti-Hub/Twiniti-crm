@@ -499,6 +499,8 @@ describe("MCP OAuth internal MCP handler", () => {
 
     ctx.store.billingStatus = "canceled";
     assert.equal((await callMcp(ctx, headers)).statusCode, 402);
+    ctx.store.billingStatus = "expired";
+    assert.equal((await callMcp(ctx, headers)).statusCode, 402);
     ctx.store.billingStatus = "trialing";
     assert.equal((await callMcp(ctx, headers)).statusCode, 200);
 

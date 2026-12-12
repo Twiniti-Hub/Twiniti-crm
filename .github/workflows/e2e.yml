@@ -54,6 +54,44 @@ jobs:
             test-results/
           if-no-files-found: ignore
 
+  trial-expiry:
+    name: E2E / development-trial-expiry
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      E2E_BASE_URL: ${{ secrets.E2E_BASE_URL }}
+      E2E_STRIPE_SECRET_KEY: ${{ secrets.E2E_STRIPE_SECRET_KEY }}
+      E2E_TRIAL_EXPIRY_EMAIL: ${{ secrets.E2E_TRIAL_EXPIRY_EMAIL }}
+      E2E_TRIAL_EXPIRY_PASSWORD: ${{ secrets.E2E_TRIAL_EXPIRY_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.17.1
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22.22.0
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm e2e:install
+      - name: Assert E2E base URL is Development
+        env:
+          E2E_BASE_URL: ${{ secrets.E2E_BASE_URL }}
+        run: pnpm --filter @twiniti/landing exec tsx ../../scripts/e2e/assert-development-base-url.ts
+      - name: Wait for Development CRM health
+        env:
+          E2E_BASE_URL: ${{ secrets.E2E_BASE_URL }}
+        run: pnpm --filter @twiniti/landing exec tsx ../../scripts/e2e/wait-development-crm-health.ts
+      - run: pnpm exec playwright test tests/e2e/trial-expiry.spec.ts --retries=0
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report-trial-expiry
+          path: |
+            playwright-report/
+            test-results/
+          if-no-files-found: ignore
+
   signup:
     name: E2E / development-signup
     runs-on: ubuntu-24.04

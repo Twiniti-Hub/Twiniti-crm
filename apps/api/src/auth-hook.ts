@@ -1,5 +1,6 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { assertOrganization, requireRole, resolveRequestActor, type AuthActor, type CrmRole } from "@twiniti/auth";
+import { shouldBlockWorkspaceForBilling } from "./auth-billing-gate.js";
 import type { AppEnv } from "@twiniti/config";
 import { beginOrganizationRlsTransaction, clearDbContext, type Db, type DbPool, writeAudit } from "@twiniti/db";
 
@@ -34,17 +35,7 @@ export function registerAuthHook(app: FastifyInstance, db: Db, env: AppEnv, pool
       return;
     }
     request.actor = actor;
-    const billingRoute = url === "/api/v1/me"
-      || url.startsWith("/api/v1/billing")
-      || url === "/api/v1/invitations/accept"
-      || /^\/api\/v1\/invitations\/[^/]+$/.test(url);
-    if (
-      actor.organizationId
-      && !actor.isSuperAdmin
-      && actor.billingStatus
-      && !["active", "trialing"].includes(actor.billingStatus)
-      && !billingRoute
-    ) {
+    if (shouldBlockWorkspaceForBilling(actor, url)) {
       await reply.code(402).send({
         error: {
           code: "billing_required",

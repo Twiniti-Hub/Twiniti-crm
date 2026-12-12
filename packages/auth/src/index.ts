@@ -6,7 +6,16 @@ import {
   type AppEnv
 } from "@twiniti/config";
 import type { RegionCode } from "@twiniti/contracts";
-import { createLicenseApiClient, type LicenseCheck, localEntitlement, LICENSE_REFRESH_MS, type LicenseVerification, type LicenseWarning } from "@twiniti/license-api";
+import {
+  createLicenseApiClient,
+  effectiveOrganizationBillingStatus,
+  isWorkspaceEntitled,
+  type LicenseCheck,
+  localEntitlement,
+  LICENSE_REFRESH_MS,
+  type LicenseVerification,
+  type LicenseWarning
+} from "@twiniti/license-api";
 import {
   ensureBootstrapOrg,
   getLicensePrincipal,
@@ -385,11 +394,14 @@ export async function resolveRequestActor(
     const effectiveCheck = check && check.decision === "allow" && check.agentAccess !== true
       ? { ...check, decision: "deny" as const, reasonCode: "AGENT_ACCESS_NOT_ENTITLED" }
       : check;
+    const stripeBillingStatus = effectiveOrganizationBillingStatus(billing) ?? billing?.status ?? "pending";
     const license = effectiveCheck
       ? {
-          billingStatus: effectiveCheck.decision === "allow" && (billing?.status === "active" || billing?.status === "trialing")
-            ? billing.status
-            : effectiveCheck.decision === "restricted" ? "restricted" : effectiveCheck.decision === "deny" ? "license_denied" : "license_unavailable",
+          billingStatus: effectiveCheck.decision === "allow" && isWorkspaceEntitled(billing)
+            ? stripeBillingStatus
+            : !isWorkspaceEntitled(billing) && billing && ["active", "trialing"].includes(billing.status)
+              ? "expired"
+              : effectiveCheck.decision === "restricted" ? "restricted" : effectiveCheck.decision === "deny" ? "license_denied" : "license_unavailable",
           check: effectiveCheck
         }
       : await checkOrganizationLicense(db, env, {
