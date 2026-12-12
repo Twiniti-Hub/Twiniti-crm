@@ -2,6 +2,38 @@ import type { LicenseCheck } from "./index.js";
 
 export const LICENSE_REFRESH_MS = 5 * 60_000;
 export const LICENSE_OUTAGE_GRACE_MS = 24 * 60 * 60_000;
+/** Grace after currentPeriodEnd before the worker sweep re-syncs active subscriptions from Stripe. */
+export const ACTIVE_PERIOD_END_RESYNC_GRACE_MS = 3 * 60 * 60_000;
+
+export type WorkspaceBillingPeriod = {
+  status: string;
+  trialEnd: Date | null;
+  currentPeriodEnd: Date | null;
+};
+
+export function workspacePeriodEnd(billing: WorkspaceBillingPeriod): Date | null {
+  return billing.status === "trialing" ? billing.trialEnd : billing.currentPeriodEnd;
+}
+
+export function isWorkspacePeriodExpired(billing: WorkspaceBillingPeriod, now: number): boolean {
+  const periodEnd = workspacePeriodEnd(billing);
+  return Boolean(periodEnd && periodEnd.getTime() <= now);
+}
+
+export function isWorkspaceEntitled(billing: WorkspaceBillingPeriod | null | undefined, now: number = Date.now()): boolean {
+  if (!billing || !["active", "trialing"].includes(billing.status)) return false;
+  return !isWorkspacePeriodExpired(billing, now);
+}
+
+export function effectiveOrganizationBillingStatus(
+  billing: WorkspaceBillingPeriod | null | undefined,
+  now: number = Date.now()
+): string | null {
+  if (!billing) return null;
+  if (["active", "trialing"].includes(billing.status) && isWorkspacePeriodExpired(billing, now)) return "expired";
+  return billing.status;
+}
+
 export type LicenseVerification = {
   check: LicenseCheck | null;
   checkedAt: string | null;
@@ -11,13 +43,10 @@ export type LicenseVerification = {
   failureHttpStatus?: number;
 };
 export type LicenseWarning = { reason: string; graceUntil: string | null; accessContinues: boolean };
-type Billing = {
-  status: string;
+type Billing = WorkspaceBillingPeriod & {
   stripeSubscriptionStatus: string | null;
   stripeSubscriptionId: string | null;
   trialStart: Date | null;
-  trialEnd: Date | null;
-  currentPeriodEnd: Date | null;
   licenseDecision?: string | null;
   licenseReasonCode?: string | null;
 };
@@ -48,8 +77,8 @@ export function localEntitlement(billing: Billing | null, verification: LicenseV
   }
   if (check?.expiresAt && Date.parse(check.expiresAt) <= now) return result("license_denied");
   if (["expired", "revoked", "suspended"].includes(check?.licenseStatus ?? "")) return result("license_denied");
-  const periodEnd = billing.status === "trialing" ? billing.trialEnd : billing.currentPeriodEnd;
-  if (periodEnd && periodEnd.getTime() <= now) return result("expired");
+  if (isWorkspacePeriodExpired(billing, now)) return result("expired");
+  const periodEnd = workspacePeriodEnd(billing);
   const checkedAt = Date.parse(verification?.checkedAt ?? "");
   const confirmedTrial = billing.status === "trialing" && billing.stripeSubscriptionStatus === "trialing"
     && billing.stripeSubscriptionId && billing.trialStart && billing.trialEnd;
