@@ -1,6 +1,10 @@
 import { test as base, expect, type Page } from "@playwright/test";
 import { installProductionGuard } from "./productionGuard";
 
+export function workspaceNavigation(page: Page) {
+  return page.getByRole("navigation", { name: "Workspace navigation" });
+}
+
 async function waitForAuthenticatedShell(page: Page) {
   await expect(page).not.toHaveURL(/\/sign-in(?:[/?#]|$)/, { timeout: 60_000 });
 
@@ -12,16 +16,27 @@ async function waitForAuthenticatedShell(page: Page) {
   const marketingNav = page.getByRole("navigation", { name: "Primary navigation" });
   await expect(marketingNav).not.toBeVisible({ timeout: 15_000 });
 
-  // Sidebar <nav> can be "hidden" while Shell /me is still loading (empty disclosure).
-  // Promotion smoke only needs a stable signed-in shell, not visible nav chrome.
-  const shellReady = page
-    .getByRole("button", { name: "Sign out", exact: true })
-    .or(page.getByRole("navigation").getByRole("link", { name: "Contacts", exact: true }))
-    .or(page.getByRole("link", { name: "Super Admin", exact: true }))
-    .or(page.getByRole("heading", { name: "Name your company", exact: true }))
-    .or(page.getByText(/Activate your client workspace/i));
+  await expect(page.getByRole("button", { name: "Sign out", exact: true })).toBeVisible({ timeout: 90_000 });
 
-  await expect(shellReady.first()).toBeVisible({ timeout: 90_000 });
+  const needsSetup = await page
+    .getByRole("heading", { name: "Name your company", exact: true })
+    .isVisible()
+    .catch(() => false);
+  const billingGate = await page
+    .getByText(/Activate your client workspace/i)
+    .isVisible()
+    .catch(() => false);
+  const superAdminHome = await page
+    .getByRole("heading", { name: "Super Admin", exact: true })
+    .isVisible()
+    .catch(() => false);
+
+  // Sign out mounts before Shell finishes /me; CRM nav links appear only after that.
+  if (!needsSetup && !billingGate && !superAdminHome) {
+    await expect(workspaceNavigation(page).getByRole("link", { name: "Contacts", exact: true })).toBeVisible({
+      timeout: 90_000
+    });
+  }
 
   await expect(page.locator("body")).toContainText(
     /Sign out|Name your company|Activate your client workspace|Billing is active|Super Admin|Overview/i,

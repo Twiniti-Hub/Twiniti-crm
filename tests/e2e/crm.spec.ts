@@ -1,9 +1,11 @@
-import { test, expect, waitForAuthenticatedShell } from "./fixtures";
+import { test, expect, workspaceNavigation } from "./fixtures";
 
 /**
  * Promotion smoke: login + core CRM surfaces only.
  * Long route matrices and Stripe signup live elsewhere so flakes cannot block release.
  */
+test.describe.configure({ mode: "serial" });
+
 test.describe("Twiniti CRM authenticated application", () => {
   test("logs in and reaches a valid workspace state", async ({ signedInPage: page }) => {
     await expect(page).not.toHaveURL(/sign-in/);
@@ -27,16 +29,17 @@ test.describe("Twiniti CRM authenticated application", () => {
     test.skip(await page.getByText(/Activate your client workspace/i).count() > 0, "The E2E account is billing-gated.");
     test.skip(await page.getByRole("heading", { name: "Super Admin", exact: true }).count() > 0, "The E2E account is on Super Admin.");
 
-    const contactsNav = page.getByRole("navigation").getByRole("link", { name: "Contacts", exact: true });
-    await contactsNav.click();
-    await waitForAuthenticatedShell(page);
+    const nav = workspaceNavigation(page);
+    await expect(nav.getByRole("link", { name: "Contacts", exact: true })).toBeVisible();
+
+    await page.goto("/contacts", { waitUntil: "domcontentloaded" });
     await expect(page.getByRole("heading", { name: "Contacts", exact: true })).toBeVisible({ timeout: 60_000 });
+    await expect(page.getByRole("link", { name: "Kanban", exact: true })).toBeVisible();
     await expect(page.getByRole("link", { name: "List", exact: true })).toBeVisible();
 
-    const companiesNav = page.getByRole("navigation").getByRole("link", { name: "Companies", exact: true });
-    await companiesNav.click();
-    await waitForAuthenticatedShell(page);
+    await page.goto("/companies", { waitUntil: "domcontentloaded" });
     await expect(page.getByRole("heading", { name: "Companies", exact: true })).toBeVisible({ timeout: 60_000 });
+    await expect(page.getByRole("link", { name: "Kanban", exact: true })).toBeVisible();
     await expect(page.getByRole("link", { name: "List", exact: true })).toBeVisible();
   });
 });
