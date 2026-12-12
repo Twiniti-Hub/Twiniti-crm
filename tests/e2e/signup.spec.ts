@@ -37,9 +37,10 @@ test("Development sign-up creates a fresh guarded account on loop-dev", async ({
 test("Development fixed dev account sign-in", async ({ page }) => {
   const email = process.env.E2E_DEV_EMAIL;
   const password = process.env.E2E_DEV_PASSWORD;
-  if (!email || !password) {
-    throw new Error("E2E_DEV_EMAIL and E2E_DEV_PASSWORD must be set for the fixed Development account sign-in.");
-  }
+  test.skip(
+    !email || !password,
+    "E2E_DEV_EMAIL and E2E_DEV_PASSWORD must be set for the fixed Development account sign-in."
+  );
 
   assertDevelopmentE2eBaseUrl(process.env.E2E_BASE_URL);
 
