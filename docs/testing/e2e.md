@@ -44,7 +44,12 @@ Use a dedicated test organization. A trialing or active billing state is require
 - Contact creation through the **New contact** dialog (Kanban is the default Contacts view) and verification that the contact appears on the board or in List.
 
 CI supplies `E2E_BASE_URL`, `E2E_EMAIL`, and `E2E_PASSWORD` for authenticated smoke,
-and `E2E_DEV_EMAIL` / `E2E_DEV_PASSWORD` for the separate signup job. `E2E_BASE_URL`
+and `E2E_DEV_EMAIL` / `E2E_DEV_PASSWORD` for the separate signup job. The
+`development-trial-expiry` job runs only when `E2E_STRIPE_SECRET_KEY` is set,
+repository variable `E2E_TRIAL_EXPIRY_ENABLED` is `true`, and Development US has
+`LICENSE_DEV_AUTO_TRIAL=false` (see `tests/e2e/trial-expiry.spec.ts`). It also
+requires `E2E_STRIPE_PRICE_ID` and accepts optional `E2E_REGIONAL_API_URL` when
+`E2E_BASE_URL` is the `loop-dev` router. `E2E_BASE_URL`
 must stay on the canonical Development entry point `https://loop-dev.twiniti.ai`.
 The signup spec goes directly to `/sign-up` on that host (it never clicks the landing
 CTA) and refuses any non-Development hostname before interacting with auth UI.

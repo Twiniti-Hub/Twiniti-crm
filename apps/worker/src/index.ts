@@ -1,5 +1,6 @@
 import { licenseJobHandlers } from "./license-jobs.js";
 import { runBillingResyncSweep } from "./billing-resync-sweep.js";
+import { regionsDueForBillingResync } from "./billing-resync-schedule.js";
 import { enqueueDueContactSyncs, processContactSyncJob } from "./contact-sync.js";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -115,8 +116,8 @@ const workerRuntimeEnv = resolveWorkerRuntimeEnvironment({
   deploymentEnv: process.env.DEPLOYMENT_ENV ?? env.DEPLOYMENT_ENV
 });
 const BILLING_RESYNC_SWEEP_INTERVAL_MS = 7 * 60_000;
-let lastBillingResyncSweepAt = 0;
-let billingResyncSweepRunning = false;
+const lastBillingResyncSweepAtByRegion: Partial<Record<RegionCode, number>> = {};
+const billingResyncSweepRunningByRegion = new Set<RegionCode>();
 
 const workerPolling = resolveWorkerPollingConfig({
   deploymentEnv: workerRuntimeEnv,
@@ -1217,13 +1218,19 @@ async function tick(): Promise<boolean> {
         await withServiceRls(db, null, (serviceDb) => enqueueDueContactSyncs(serviceDb));
       }
       const nowMs = Date.now();
-      if (!billingResyncSweepRunning && nowMs - lastBillingResyncSweepAt >= BILLING_RESYNC_SWEEP_INTERVAL_MS) {
-        billingResyncSweepRunning = true;
-        lastBillingResyncSweepAt = nowMs;
+      const dueRegions = regionsDueForBillingResync(
+        [target.region],
+        nowMs,
+        lastBillingResyncSweepAtByRegion,
+        BILLING_RESYNC_SWEEP_INTERVAL_MS
+      );
+      if (dueRegions.includes(target.region) && !billingResyncSweepRunningByRegion.has(target.region)) {
+        billingResyncSweepRunningByRegion.add(target.region);
+        lastBillingResyncSweepAtByRegion[target.region] = nowMs;
         try {
-          await withServiceRls(db, null, (serviceDb) => runBillingResyncSweep(serviceDb, env));
+          await withServiceRls(db, null, (serviceDb) => runBillingResyncSweep(serviceDb, env, { region: target.region }));
         } finally {
-          billingResyncSweepRunning = false;
+          billingResyncSweepRunningByRegion.delete(target.region);
         }
       }
       const claimed = await withServiceRls(db, null, (serviceDb) => claimJobs(serviceDb, 5));
