@@ -4,6 +4,7 @@ import type { AppEnv } from "@twiniti/config";
 import type { Db } from "@twiniti/db";
 import {
   BILLING_RESYNC_SWEEP_BATCH_LIMIT,
+  billingResyncSweepOrderBy,
   formatBillingResyncFailureLog,
   formatResyncError,
   runBillingResyncSweep,
@@ -22,28 +23,28 @@ test("formatResyncError exposes status code without surfacing error message", ()
   assert.doesNotMatch(line, /organizationId/);
 });
 
-test("selectOrganizationIdsNeedingBillingResync applies batch limit and stable ordering", async () => {
-  const calls: Array<string | number> = [];
+test("selectOrganizationIdsNeedingBillingResync sorts by organization billing updatedAt", async () => {
+  const expectedOrder = billingResyncSweepOrderBy();
+  let orderByArg: unknown;
   const chain = {
     from: () => chain,
     where: () => chain,
-    orderBy: () => {
-      calls.push("orderBy");
+    orderBy: (value: unknown) => {
+      orderByArg = value;
       return chain;
     },
     limit: (value: number) => {
-      calls.push(value);
+      assert.equal(value, BILLING_RESYNC_SWEEP_BATCH_LIMIT);
       return Promise.resolve([{ organizationId: "00000000-0000-4000-8000-000000000001" }]);
     }
   };
   const db = { select: () => chain } as unknown as Db;
   const rows = await selectOrganizationIdsNeedingBillingResync(db, new Date("2026-01-10T12:00:00Z"));
   assert.equal(rows.length, 1);
-  assert.equal(calls.includes("orderBy"), true);
-  assert.equal(calls.find((entry) => typeof entry === "number"), BILLING_RESYNC_SWEEP_BATCH_LIMIT);
+  assert.deepEqual(orderByArg, expectedOrder);
 });
 
-test("runBillingResyncSweep logs failures without organization identifiers", async () => {
+test("runBillingResyncSweep bumps updatedAt on failure and logs without organization identifiers", async () => {
   const logs: string[] = [];
   const originalLog = console.log;
   console.log = (message?: unknown) => {
@@ -51,6 +52,7 @@ test("runBillingResyncSweep logs failures without organization identifiers", asy
   };
 
   const orgId = "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee";
+  let touchCount = 0;
   const db = {
     select: () => ({
       from: () => ({
@@ -72,9 +74,13 @@ test("runBillingResyncSweep logs failures without organization identifiers", asy
   try {
     const result = await runBillingResyncSweep(db, {} as AppEnv, {
       region: "uk",
-      resync: resync as never
+      resync: resync as never,
+      touchOnFailure: async () => {
+        touchCount += 1;
+      }
     });
     assert.equal(result.failed, 1);
+    assert.equal(touchCount, 1);
     assert.equal(logs.length, 2);
     for (const line of logs) {
       assert.doesNotMatch(line, UUID_LIKE);

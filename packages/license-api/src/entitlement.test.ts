@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
+  ACTIVE_PERIOD_END_RESYNC_GRACE_MS,
   isWorkspaceEntitled,
   isWorkspacePeriodExpired,
   localEntitlement,
@@ -27,6 +28,26 @@ test("isWorkspaceEntitled treats trialEnd equal to now as expired", () => {
   assert.equal(isWorkspacePeriodExpired(row, boundary), true);
   assert.equal(isWorkspaceEntitled(row, boundary), false);
   assert.equal(isWorkspaceEntitled(row, boundary - 1), true);
+});
+
+test("isWorkspaceEntitled renewal grace for active subscriptions", () => {
+  const periodEnd = Date.parse("2026-11-05T12:00:00Z");
+  const row = { status: "active", trialEnd: null, currentPeriodEnd: new Date(periodEnd) };
+  const twoHoursFiftyNine = periodEnd + ACTIVE_PERIOD_END_RESYNC_GRACE_MS - 60_000;
+  const threeHoursOne = periodEnd + ACTIVE_PERIOD_END_RESYNC_GRACE_MS + 60_000;
+  assert.equal(isWorkspaceEntitled(row, twoHoursFiftyNine), true);
+  assert.equal(isWorkspaceEntitled(row, threeHoursOne), false);
+});
+
+test("isWorkspaceEntitled locks failed-payment statuses immediately", () => {
+  const periodEnd = Date.parse("2026-11-05T12:00:00Z");
+  const soonAfter = periodEnd + 60_000;
+  for (const status of ["past_due", "canceled", "unpaid", "pending"] as const) {
+    assert.equal(
+      isWorkspaceEntitled({ status, trialEnd: null, currentPeriodEnd: new Date(periodEnd) }, soonAfter),
+      false
+    );
+  }
 });
 
 test("unconfirmed or ended Stripe trials never grant temporary access", () => {

@@ -1,7 +1,18 @@
-import { expect, type Page } from "@playwright/test";
+import { expect, errors, type Page } from "@playwright/test";
 import { waitForAuthenticatedShell } from "./fixtures";
 
 const BILLING_GATE_HEADING = "Activate your client workspace";
+
+async function isLocatorVisible(locator: ReturnType<Page["getByRole"]>): Promise<boolean> {
+  try {
+    return await locator.isVisible();
+  } catch (error) {
+    if (error instanceof errors.TimeoutError) {
+      return false;
+    }
+    throw error;
+  }
+}
 
 export async function waitForSignedInShellOrBillingGate(page: Page, timeoutMs = 90_000): Promise<"shell" | "billing-gate"> {
   let outcome: "shell" | "billing-gate" | "" = "";
@@ -9,7 +20,7 @@ export async function waitForSignedInShellOrBillingGate(page: Page, timeoutMs = 
     const url = page.url();
     if (/\/billing(?:[/?#]|$)/.test(url)) {
       const heading = page.getByRole("heading", { name: BILLING_GATE_HEADING, exact: true });
-      if (await heading.isVisible().catch(() => false)) {
+      if (await isLocatorVisible(heading)) {
         outcome = "billing-gate";
         return outcome;
       }
@@ -20,12 +31,12 @@ export async function waitForSignedInShellOrBillingGate(page: Page, timeoutMs = 
     }
 
     const signOut = page.getByRole("button", { name: "Sign out", exact: true });
-    if (!(await signOut.isVisible().catch(() => false))) {
+    if (!(await isLocatorVisible(signOut))) {
       return "";
     }
 
     const marketingNav = page.getByRole("navigation", { name: "Primary navigation" });
-    if (await marketingNav.isVisible().catch(() => false)) {
+    if (await isLocatorVisible(marketingNav)) {
       return "";
     }
 

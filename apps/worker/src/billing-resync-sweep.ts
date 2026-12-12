@@ -1,11 +1,15 @@
 import { and, asc, eq, isNotNull, lt, or } from "drizzle-orm";
 import type { RegionCode } from "@twiniti/contracts";
 import type { AppEnv } from "@twiniti/config";
-import { organizationBilling, type Db } from "@twiniti/db";
+import { organizationBilling, updateOrganizationBilling, type Db } from "@twiniti/db";
 import { ACTIVE_PERIOD_END_RESYNC_GRACE_MS } from "@twiniti/license-api";
 import { resyncOrganizationBillingFromStripe } from "../../api/src/billing-subscription-sync.js";
 
 export const BILLING_RESYNC_SWEEP_BATCH_LIMIT = 50;
+
+export function billingResyncSweepOrderBy() {
+  return asc(organizationBilling.updatedAt);
+}
 
 export type BillingResyncCandidate = {
   organizationId: string;
@@ -52,7 +56,7 @@ export function selectOrganizationIdsNeedingBillingResync(
         )
       )
     ))
-    .orderBy(asc(organizationBilling.updatedAt))
+    .orderBy(billingResyncSweepOrderBy())
     .limit(BILLING_RESYNC_SWEEP_BATCH_LIMIT);
 }
 
@@ -77,11 +81,17 @@ type ResyncFn = typeof resyncOrganizationBillingFromStripe;
 export async function runBillingResyncSweep(
   db: Db,
   env: AppEnv,
-  options: { now?: Date; region?: RegionCode; resync?: ResyncFn } = {}
+  options: {
+    now?: Date;
+    region?: RegionCode;
+    resync?: ResyncFn;
+    touchOnFailure?: (serviceDb: Db, organizationId: string) => Promise<void>;
+  } = {}
 ) {
   const now = options.now ?? new Date();
   const region = options.region ?? "us";
   const resync = options.resync ?? resyncOrganizationBillingFromStripe;
+  const touchOnFailure = options.touchOnFailure ?? ((serviceDb, organizationId) => updateOrganizationBilling(serviceDb, organizationId, {}));
   const rows = await selectOrganizationIdsNeedingBillingResync(db, now);
   let attempted = 0;
   let succeeded = 0;
@@ -93,6 +103,7 @@ export async function runBillingResyncSweep(
       succeeded += 1;
     } catch (error) {
       failed += 1;
+      await touchOnFailure(db, row.organizationId);
       console.log(formatBillingResyncFailureLog(region, error));
     }
   }

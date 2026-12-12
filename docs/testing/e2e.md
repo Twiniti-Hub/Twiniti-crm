@@ -47,10 +47,13 @@ CI supplies `E2E_BASE_URL`, `E2E_EMAIL`, and `E2E_PASSWORD` for authenticated sm
 and `E2E_DEV_EMAIL` / `E2E_DEV_PASSWORD` for the separate signup job. The
 `development-trial-expiry` job runs only when `E2E_STRIPE_SECRET_KEY` is set
 (`sk_test_` or `rk_test_`), repository variable `E2E_TRIAL_EXPIRY_ENABLED` is
-`true`, Dev US has `LICENSE_DEV_AUTO_TRIAL=false` (#221), and secret
-`E2E_STRIPE_PRICE_ID` matches Dev US `STRIPE_PRICE_ID` (see
-`tests/e2e/trial-expiry.spec.ts`). Optional `E2E_REGIONAL_API_URL` targets the
-regional API when `E2E_BASE_URL` is the `loop-dev` router. `E2E_BASE_URL`
+`true`, and secret `E2E_STRIPE_PRICE_ID` matches Dev US `STRIPE_PRICE_ID`
+(see `tests/e2e/trial-expiry.spec.ts`). The spec asserts HTTP 402 and billing UI
+after trial end using real Stripe entitlement, so Dev US must have
+`LICENSE_DEV_AUTO_TRIAL=false`; while that flag is true, auth keeps every org
+synthetically `trialing` and the job should stay gated. Optional
+`E2E_REGIONAL_API_URL` targets the regional API when `E2E_BASE_URL` is the
+`loop-dev` router. `E2E_BASE_URL`
 must stay on the canonical Development entry point `https://loop-dev.twiniti.ai`.
 The signup spec goes directly to `/sign-up` on that host (it never clicks the landing
 CTA) and refuses any non-Development hostname before interacting with auth UI.

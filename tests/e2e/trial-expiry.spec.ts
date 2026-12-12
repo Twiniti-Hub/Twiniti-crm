@@ -108,15 +108,25 @@ async function payCustomerWithTestCard(stripe: Stripe, customerId: string): Prom
   if (open.data.length === 0) {
     const drafts = await stripe.invoices.list({ customer: customerId, status: "draft", limit: 10 });
     for (const draft of drafts.data) {
-      await stripe.invoices.finalizeInvoice(draft.id);
+      const finalized = await stripe.invoices.finalizeInvoice(draft.id);
+      if (finalized.status === "open") {
+        open = await listOpen();
+      }
     }
-    open = await listOpen();
   }
   if (open.data.length === 0) {
     const subscriptions = await stripe.subscriptions.list({ customer: customerId, status: "all", limit: 1 });
     const subscriptionId = subscriptions.data[0]?.id;
     if (subscriptionId) {
-      await stripe.invoices.create({ customer: customerId, subscription: subscriptionId });
+      const created = await stripe.invoices.create({
+        customer: customerId,
+        subscription: subscriptionId,
+        pending_invoice_items_behavior: "include"
+      });
+      const finalized = await stripe.invoices.finalizeInvoice(created.id);
+      if (finalized.status !== "open" && finalized.status !== "paid") {
+        throw new Error(`Expected finalized invoice to be open or paid, got ${finalized.status}.`);
+      }
       open = await listOpen();
     }
   }
@@ -128,9 +138,10 @@ async function payCustomerWithTestCard(stripe: Stripe, customerId: string): Prom
   let paidInvoiceId = "";
   for (const invoice of open.data) {
     const paid = await stripe.invoices.pay(invoice.id);
-    if (paid.status === "paid") {
-      paidInvoiceId = paid.id;
+    if (paid.status !== "paid") {
+      throw new Error(`Stripe invoice ${paid.id} payment ended in status ${paid.status}, expected paid.`);
     }
+    paidInvoiceId = paid.id;
   }
   if (!paidInvoiceId) {
     throw new Error("Stripe invoice payment did not reach paid status.");
@@ -197,7 +208,14 @@ test("Development trial expiry locks the workspace, redirects to billing, and un
 
   await page.goto(new URL("/overview", devSignUpUrl()).toString(), { waitUntil: "domcontentloaded" });
   await expect(page).toHaveURL(/\/billing(?:[/?#]|$)/, { timeout: 30_000 });
-  await expect(page.getByRole("heading", { name: EXPIRED_SUBSCRIPTION_HEADING, exact: true })).toBeVisible();
+  await expect.poll(async () => {
+    const heading = page.getByRole("heading", { name: EXPIRED_SUBSCRIPTION_HEADING, exact: true });
+    if (await heading.isVisible()) {
+      return "visible";
+    }
+    await page.reload({ waitUntil: "domcontentloaded" });
+    return "";
+  }, { timeout: 120_000, intervals: [3000, 5000, 10000] }).toBe("visible");
 
   const paidInvoiceId = await payCustomerWithTestCard(stripe, customer.id);
   expect(paidInvoiceId).toMatch(/^in_/);
