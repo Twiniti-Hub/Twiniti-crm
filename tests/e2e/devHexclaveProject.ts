@@ -3,8 +3,14 @@ import {
   assertDevelopmentHexclaveProjectId,
   extractHexclaveProjectIdFromText,
   loadProductionBoundaries,
-  referencesProductionHexclaveProject
+  referencesProductionHexclaveProject,
+  resolveDevelopmentHexclaveProjectFromClientBundle
 } from "./productionGuard";
+
+export type HexclavePageObservation = {
+  projectIds: string[];
+  clientBundles: string[];
+};
 
 function recordHexclaveProjectIds(ids: Set<string>, value: string): void {
   if (!value.toLowerCase().includes("hexclave")) return;
@@ -12,26 +18,19 @@ function recordHexclaveProjectIds(ids: Set<string>, value: string): void {
   if (projectId) ids.add(projectId);
 }
 
-function recordDevelopmentProjectIdsFromBundle(ids: Set<string>, bundle: string): void {
-  const boundaries = loadProductionBoundaries();
-  const lower = bundle.toLowerCase();
-  for (const id of boundaries.hexclaveDevelopmentProjectIds) {
-    if (lower.includes(id.toLowerCase())) ids.add(id.toLowerCase());
-  }
-}
-
-export function observeHexclaveProjectIds(page: Page): () => string[] {
-  const ids = new Set<string>();
+export function observeHexclaveProjectIds(page: Page): () => HexclavePageObservation {
+  const projectIds = new Set<string>();
+  const clientBundles: string[] = [];
   const onRequest = (request: { url(): string; postData(): string | null }) => {
-    recordHexclaveProjectIds(ids, request.url());
+    recordHexclaveProjectIds(projectIds, request.url());
     const body = request.postData();
-    if (body) recordHexclaveProjectIds(ids, body);
+    if (body) recordHexclaveProjectIds(projectIds, body);
   };
   const onResponse = async (response: { url(): string; ok(): boolean; text(): Promise<string> }) => {
     if (!/\/assets\/index-[^/]+\.js(?:\?|$)/.test(response.url())) return;
     if (!response.ok()) return;
     try {
-      recordDevelopmentProjectIdsFromBundle(ids, await response.text());
+      clientBundles.push(await response.text());
     } catch {
       // Ignore aborted/interrupted script bodies; other evidence may still arrive.
     }
@@ -40,14 +39,26 @@ export function observeHexclaveProjectIds(page: Page): () => string[] {
   page.on("response", (response) => {
     void onResponse(response);
   });
-  return () => [...ids];
+  return () => ({ projectIds: [...projectIds], clientBundles: [...clientBundles] });
+}
+
+function assertObservedHexclaveEvidence(observation: HexclavePageObservation): string {
+  for (const bundle of observation.clientBundles) {
+    const projectId = resolveDevelopmentHexclaveProjectFromClientBundle(bundle);
+    if (projectId) return projectId;
+  }
+
+  for (const projectId of observation.projectIds) {
+    assertDevelopmentHexclaveProjectId(projectId);
+  }
+  if (observation.projectIds.length > 0) {
+    return observation.projectIds[0];
+  }
+
+  return "";
 }
 
 async function readHexclaveProjectIdFromLoadedBundle(page: Page): Promise<string | null> {
-  const boundaries = loadProductionBoundaries();
-  const devIds = boundaries.hexclaveDevelopmentProjectIds;
-  const prodMarker = boundaries.hexclaveProductionProjectId.trim().toLowerCase();
-
   const scriptSrc = await page
     .locator('script[type="module"][src*="/assets/index-"]')
     .first()
@@ -59,43 +70,22 @@ async function readHexclaveProjectIdFromLoadedBundle(page: Page): Promise<string
   const response = await page.context().request.get(bundleUrl);
   if (!response.ok()) return null;
 
-  const bundle = await response.text();
-  const lower = bundle.toLowerCase();
-  for (const id of devIds) {
-    if (lower.includes(id.toLowerCase())) return id;
-  }
-  if (lower.includes(prodMarker)) {
-    return `__production__:${prodMarker}`;
-  }
-  return null;
+  return resolveDevelopmentHexclaveProjectFromClientBundle(await response.text());
 }
 
 export async function assertPageUsesDevelopmentHexclaveProject(
   page: Page,
-  readObservedIds: () => string[],
+  readObservation: () => HexclavePageObservation,
   options: { timeoutMs?: number } = {}
 ): Promise<string> {
   const timeoutMs = options.timeoutMs ?? 30_000;
   const deadline = Date.now() + timeoutMs;
   while (Date.now() < deadline) {
-    const observed = readObservedIds();
-    if (observed.length > 0) {
-      for (const projectId of observed) {
-        assertDevelopmentHexclaveProjectId(projectId);
-      }
-      return observed[0];
-    }
+    const projectId = assertObservedHexclaveEvidence(readObservation());
+    if (projectId) return projectId;
 
     const fromBundle = await readHexclaveProjectIdFromLoadedBundle(page);
-    if (fromBundle?.startsWith("__production__:")) {
-      throw new Error(
-        `E2E Hexclave guard blocked production project marker in the loaded client bundle (${fromBundle.slice("__production__:".length)})`
-      );
-    }
-    if (fromBundle) {
-      assertDevelopmentHexclaveProjectId(fromBundle);
-      return fromBundle;
-    }
+    if (fromBundle) return fromBundle;
 
     await page.waitForTimeout(200);
   }

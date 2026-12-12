@@ -82,6 +82,22 @@ export function isAllowedDevelopmentHexclaveProjectId(
   return allowlist.includes(normalized);
 }
 
+export function resolveDevelopmentHexclaveProjectFromClientBundle(
+  bundle: string,
+  boundaries = loadProductionBoundaries()
+): string | null {
+  if (referencesProductionHexclaveProject(bundle, boundaries)) {
+    throw new Error("E2E Hexclave guard blocked production project marker in client bundle");
+  }
+  const lower = bundle.toLowerCase();
+  for (const id of boundaries.hexclaveDevelopmentProjectIds) {
+    if (lower.includes(id.trim().toLowerCase())) {
+      return id;
+    }
+  }
+  return null;
+}
+
 export function assertDevelopmentHexclaveProjectId(
   projectId: string,
   boundaries = loadProductionBoundaries()

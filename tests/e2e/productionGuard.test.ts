@@ -4,6 +4,7 @@ import {
   assertDevelopmentE2eBaseUrl,
   assertDevelopmentHexclaveProjectId,
   developmentCrmHealthLooksReady,
+  resolveDevelopmentHexclaveProjectFromClientBundle,
   isAllowedDevelopmentHexclaveProjectId,
   isDevelopmentAllowedHostname,
   isProductionDeniedHostname,
@@ -18,6 +19,16 @@ const sampleProdHexclaveUrl = `https://api.hexclave.com/v1/projects/${boundaries
 
 test("production boundaries include the Loop Production Hexclave project marker", () => {
   assert.match(boundaries.hexclaveProductionProjectId, /^bba8d98e/i);
+});
+
+test("client bundle evidence fails closed when production and development markers both appear", () => {
+  const devId = boundaries.hexclaveDevelopmentProjectIds[0];
+  const prodMarker = boundaries.hexclaveProductionProjectId;
+  const combined = `vite ${devId} fallback ${prodMarker}deadbeef`;
+  assert.throws(
+    () => resolveDevelopmentHexclaveProjectFromClientBundle(combined, boundaries),
+    /blocked production project marker in client bundle/
+  );
 });
 
 test("development Hexclave allowlist includes loop-dev project and rejects production", () => {

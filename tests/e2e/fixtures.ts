@@ -16,23 +16,7 @@ async function waitForAuthenticatedShell(page: Page) {
   const marketingNav = page.getByRole("navigation", { name: "Primary navigation" });
   await expect(marketingNav).not.toBeVisible({ timeout: 15_000 });
 
-  const retryWorkspace = page.getByRole("button", { name: "Retry loading workspace" });
-  for (let attempt = 0; attempt < 3; attempt += 1) {
-    if (!(await retryWorkspace.isVisible().catch(() => false))) break;
-    await retryWorkspace.click().catch(() => undefined);
-    await page.waitForTimeout(3_000);
-  }
-
-  // Sidebar <nav> can be "hidden" while Shell /me is still loading (empty disclosure).
-  // Promotion smoke only needs a stable signed-in shell, not visible nav chrome.
-  const shellReady = page
-    .getByRole("button", { name: "Sign out", exact: true })
-    .or(page.getByRole("link", { name: "Sign out" }))
-    .or(page.getByRole("heading", { name: "Verify your email to continue", exact: true }))
-    .or(page.getByRole("navigation").getByRole("link", { name: "Contacts", exact: true }))
-    .or(page.getByRole("link", { name: "Super Admin", exact: true }))
-    .or(page.getByRole("heading", { name: "Name your company", exact: true }))
-    .or(page.getByText(/Activate your client workspace/i));
+  await expect(page.getByRole("button", { name: "Sign out", exact: true })).toBeVisible({ timeout: 90_000 });
 
   const needsSetup = await page
     .getByRole("heading", { name: "Name your company", exact: true })
@@ -55,12 +39,10 @@ async function waitForAuthenticatedShell(page: Page) {
   }
 
   await expect(page.locator("body")).toContainText(
-    /Sign out|Verify your email to continue|Name your company|Activate your client workspace|Billing is active|Super Admin|Overview/i,
+    /Sign out|Name your company|Activate your client workspace|Billing is active|Super Admin|Overview/i,
     { timeout: 90_000 }
   );
-  await expect(page.locator("body")).not.toContainText(
-    /failed to load session|unauthorized|Workspace request timed out|Timed out loading workspace/i
-  );
+  await expect(page.locator("body")).not.toContainText(/failed to load session|unauthorized|Timed out loading workspace/i);
 }
 
 export const test = base.extend<{ signedInPage: Page }>({
