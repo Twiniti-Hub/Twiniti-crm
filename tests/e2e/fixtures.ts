@@ -60,6 +60,7 @@ export const test = base.extend<{ signedInPage: Page }>({
     await page.getByLabel(/email/i).fill(email);
     await page.getByRole("textbox", { name: /password/i }).fill(password);
     await page.getByRole("button", { name: "Sign in", exact: true }).click();
+    await page.waitForURL((url) => !/\/sign-in(?:\/|$)/.test(url.pathname), { timeout: 60_000 });
     await waitForAuthenticatedShell(page);
     await use(page);
   }
