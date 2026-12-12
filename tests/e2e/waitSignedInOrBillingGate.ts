@@ -1,5 +1,5 @@
 import { expect, errors, type Page } from "@playwright/test";
-import { waitForAuthenticatedShell } from "./fixtures";
+import { shellSignOutButton, waitForAuthenticatedShell } from "./fixtures";
 
 const BILLING_GATE_HEADING = "Activate your client workspace";
 
@@ -30,7 +30,7 @@ export async function waitForSignedInShellOrBillingGate(page: Page, timeoutMs = 
       return "";
     }
 
-    const signOut = page.getByRole("button", { name: "Sign out", exact: true });
+    const signOut = shellSignOutButton(page);
     if (!(await isLocatorVisible(signOut))) {
       return "";
     }
