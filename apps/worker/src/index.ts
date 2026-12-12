@@ -1,6 +1,6 @@
 import { licenseJobHandlers } from "./license-jobs.js";
 import { runBillingResyncSweep } from "./billing-resync-sweep.js";
-import { regionsDueForBillingResync } from "./billing-resync-schedule.js";
+import { shouldRunBillingResyncSweepForRegion } from "./billing-resync-schedule.js";
 import { enqueueDueContactSyncs, processContactSyncJob } from "./contact-sync.js";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -1218,13 +1218,13 @@ async function tick(): Promise<boolean> {
         await withServiceRls(db, null, (serviceDb) => enqueueDueContactSyncs(serviceDb));
       }
       const nowMs = Date.now();
-      const dueRegions = regionsDueForBillingResync(
-        [target.region],
+      if (shouldRunBillingResyncSweepForRegion({
+        region: target.region,
         nowMs,
-        lastBillingResyncSweepAtByRegion,
-        BILLING_RESYNC_SWEEP_INTERVAL_MS
-      );
-      if (dueRegions.includes(target.region) && !billingResyncSweepRunningByRegion.has(target.region)) {
+        lastRunByRegion: lastBillingResyncSweepAtByRegion,
+        intervalMs: BILLING_RESYNC_SWEEP_INTERVAL_MS,
+        runningRegions: billingResyncSweepRunningByRegion
+      })) {
         billingResyncSweepRunningByRegion.add(target.region);
         lastBillingResyncSweepAtByRegion[target.region] = nowMs;
         try {

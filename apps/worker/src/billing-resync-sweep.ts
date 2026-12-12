@@ -1,4 +1,4 @@
-import { and, eq, isNotNull, lt, or } from "drizzle-orm";
+import { and, asc, eq, isNotNull, lt, or } from "drizzle-orm";
 import type { RegionCode } from "@twiniti/contracts";
 import type { AppEnv } from "@twiniti/config";
 import { organizationBilling, type Db } from "@twiniti/db";
@@ -52,23 +52,36 @@ export function selectOrganizationIdsNeedingBillingResync(
         )
       )
     ))
+    .orderBy(asc(organizationBilling.updatedAt))
     .limit(BILLING_RESYNC_SWEEP_BATCH_LIMIT);
 }
 
-function formatResyncError(error: unknown): { errorClass: string; message: string } {
+export function formatResyncError(error: unknown): { errorClass: string; errorCode: string } {
   if (error instanceof Error) {
-    return { errorClass: error.constructor.name, message: error.message };
+    const statusCode = (error as Error & { statusCode?: number }).statusCode;
+    return {
+      errorClass: error.constructor.name,
+      errorCode: statusCode != null ? String(statusCode) : "unknown"
+    };
   }
-  return { errorClass: "Error", message: "resync failed" };
+  return { errorClass: "Error", errorCode: "unknown" };
 }
+
+export function formatBillingResyncFailureLog(region: RegionCode, error: unknown): string {
+  const { errorClass, errorCode } = formatResyncError(error);
+  return `[worker] billing resync sweep region=${region} errorClass=${errorClass} errorCode=${errorCode}`;
+}
+
+type ResyncFn = typeof resyncOrganizationBillingFromStripe;
 
 export async function runBillingResyncSweep(
   db: Db,
   env: AppEnv,
-  options: { now?: Date; region?: RegionCode } = {}
+  options: { now?: Date; region?: RegionCode; resync?: ResyncFn } = {}
 ) {
   const now = options.now ?? new Date();
   const region = options.region ?? "us";
+  const resync = options.resync ?? resyncOrganizationBillingFromStripe;
   const rows = await selectOrganizationIdsNeedingBillingResync(db, now);
   let attempted = 0;
   let succeeded = 0;
@@ -76,12 +89,11 @@ export async function runBillingResyncSweep(
   for (const row of rows) {
     attempted += 1;
     try {
-      await resyncOrganizationBillingFromStripe(db, env, row.organizationId);
+      await resync(db, env, row.organizationId);
       succeeded += 1;
     } catch (error) {
       failed += 1;
-      const { errorClass, message } = formatResyncError(error);
-      console.log(`[worker] billing resync sweep region=${region} errorClass=${errorClass} message=${message}`);
+      console.log(formatBillingResyncFailureLog(region, error));
     }
   }
   if (attempted > 0) {

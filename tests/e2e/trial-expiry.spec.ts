@@ -7,10 +7,12 @@ import {
 } from "./productionGuard";
 import { assertDevSignupHostname, devSignUpUrl } from "./devSignupHost";
 import { assertPageUsesDevelopmentHexclaveProject, observeHexclaveProjectIds } from "./devHexclaveProject";
+import { waitForSignedInShellOrBillingGate } from "./waitSignedInOrBillingGate";
 
 test.describe.configure({ retries: 0 });
 
 const TRIAL_LENGTH_SECONDS = 90;
+const EXPIRED_SUBSCRIPTION_HEADING = "Your subscription has expired";
 
 function regionalApiOrigin(webBaseUrl: string): string {
   const apiUrl = process.env.E2E_REGIONAL_API_URL;
@@ -32,17 +34,12 @@ function requireStripePriceId(): string {
   return priceId;
 }
 
-async function createStripeE2eClient(secretKey: string): Promise<Stripe> {
+function createStripeE2eClient(secretKey: string): Stripe {
   const trimmed = secretKey.trim();
   if (!trimmed.startsWith("sk_test_") && !trimmed.startsWith("rk_test_")) {
     throw new Error("E2E_STRIPE_SECRET_KEY must be a test-mode secret (sk_test_ or rk_test_ prefix).");
   }
-  const stripe = new Stripe(trimmed);
-  const probe = await stripe.customers.list({ limit: 1 });
-  if (probe.livemode) {
-    throw new Error("E2E_STRIPE_SECRET_KEY is not test mode (livemode === true).");
-  }
-  return stripe;
+  return new Stripe(trimmed);
 }
 
 async function readOrganizationId(page: import("@playwright/test").Page, apiOrigin: string): Promise<string> {
@@ -73,6 +70,10 @@ async function provisionClockBackedTrial(
     test_clock: testClock.id,
     metadata: { organizationId: input.organizationId }
   });
+  const retrievedCustomer = await stripe.customers.retrieve(customer.id);
+  if (retrievedCustomer.deleted || retrievedCustomer.livemode) {
+    throw new Error("E2E Stripe customer must be test mode (livemode === false).");
+  }
   const trialEnd = frozenTime + TRIAL_LENGTH_SECONDS;
   const subscription = await stripe.subscriptions.create({
     customer: customer.id,
@@ -96,15 +97,45 @@ async function waitForBillingSubscription(
   }, { timeout: 180_000, intervals: [2000, 5000, 10000] }).toBe(subscriptionId);
 }
 
-async function payCustomerWithTestCard(stripe: Stripe, customerId: string) {
+async function payCustomerWithTestCard(stripe: Stripe, customerId: string): Promise<string> {
   const paymentMethod = await stripe.paymentMethods.attach("pm_card_visa", { customer: customerId });
   await stripe.customers.update(customerId, {
     invoice_settings: { default_payment_method: paymentMethod.id }
   });
-  const invoices = await stripe.invoices.list({ customer: customerId, status: "open", limit: 10 });
-  for (const invoice of invoices.data) {
-    await stripe.invoices.pay(invoice.id);
+
+  const listOpen = async () => stripe.invoices.list({ customer: customerId, status: "open", limit: 10 });
+  let open = await listOpen();
+  if (open.data.length === 0) {
+    const drafts = await stripe.invoices.list({ customer: customerId, status: "draft", limit: 10 });
+    for (const draft of drafts.data) {
+      await stripe.invoices.finalizeInvoice(draft.id);
+    }
+    open = await listOpen();
   }
+  if (open.data.length === 0) {
+    const subscriptions = await stripe.subscriptions.list({ customer: customerId, status: "all", limit: 1 });
+    const subscriptionId = subscriptions.data[0]?.id;
+    if (subscriptionId) {
+      await stripe.invoices.create({ customer: customerId, subscription: subscriptionId });
+      open = await listOpen();
+    }
+  }
+
+  if (open.data.length === 0) {
+    throw new Error("No open Stripe invoice to pay for the trial-expiry E2E customer.");
+  }
+
+  let paidInvoiceId = "";
+  for (const invoice of open.data) {
+    const paid = await stripe.invoices.pay(invoice.id);
+    if (paid.status === "paid") {
+      paidInvoiceId = paid.id;
+    }
+  }
+  if (!paidInvoiceId) {
+    throw new Error("Stripe invoice payment did not reach paid status.");
+  }
+  return paidInvoiceId;
 }
 
 test("Development trial expiry locks the workspace, redirects to billing, and unlocks after payment", async ({ page }) => {
@@ -115,7 +146,7 @@ test("Development trial expiry locks the workspace, redirects to billing, and un
     throw new Error("E2E_STRIPE_SECRET_KEY is required for the trial-expiry Playwright spec.");
   }
   const priceId = requireStripePriceId();
-  const stripe = await createStripeE2eClient(stripeKey);
+  const stripe = createStripeE2eClient(stripeKey);
 
   const readProjectIds = observeHexclaveProjectIds(page);
   const runId = `${Date.now()}-${randomBytes(4).toString("hex")}`;
@@ -140,7 +171,7 @@ test("Development trial expiry locks the workspace, redirects to billing, and un
     await page.getByLabel("Work email", { exact: true }).fill(email);
     await page.getByLabel("Password", { exact: true }).fill(password);
     await page.getByRole("button", { name: /Create account/i }).click();
-    await waitForAuthenticatedShell(page);
+    await waitForSignedInShellOrBillingGate(page);
   }
 
   const apiOrigin = regionalApiOrigin(baseUrl!);
@@ -158,25 +189,19 @@ test("Development trial expiry locks the workspace, redirects to billing, and un
   await stripe.subscriptions.update(subscription.id, { trial_end: nowSec - 10 });
   await stripe.testHelpers.testClocks.advance(testClock.id, { frozen_time: nowSec + 120 });
 
+  // Trial end is forced to the past; 120s covers Dev webhook and worker resync lag without inflating every poll.
   await expect.poll(async () => {
     const probe = await page.request.get(`${apiOrigin}/api/v1/contacts?limit=1`, { failOnStatusCode: false });
     return probe.status();
-  }, { timeout: 180_000, intervals: [3000, 5000, 10000] }).toBe(402);
+  }, { timeout: 120_000, intervals: [3000, 5000, 10000] }).toBe(402);
 
   await page.goto(new URL("/overview", devSignUpUrl()).toString(), { waitUntil: "domcontentloaded" });
   await expect(page).toHaveURL(/\/billing(?:[/?#]|$)/, { timeout: 30_000 });
-  await expect(page.getByRole("heading", { name: /Activate your client workspace|subscription has expired/i })).toBeVisible();
+  await expect(page.getByRole("heading", { name: EXPIRED_SUBSCRIPTION_HEADING, exact: true })).toBeVisible();
 
-  await payCustomerWithTestCard(stripe, customer.id);
+  const paidInvoiceId = await payCustomerWithTestCard(stripe, customer.id);
+  expect(paidInvoiceId).toMatch(/^in_/);
   await stripe.testHelpers.testClocks.advance(testClock.id, { frozen_time: nowSec + 600 });
-
-  const checkoutButton = page.getByRole("button", { name: /Start checkout|Subscribe|Activate|Update/i });
-  if (await checkoutButton.isVisible()) {
-    await checkoutButton.click();
-    const payButton = page.getByRole("button", { name: /pay|subscribe|start/i });
-    await expect(payButton.first()).toBeVisible({ timeout: 60_000 });
-    await payButton.first().click();
-  }
 
   await expect.poll(async () => {
     const me = await page.request.get(`${apiOrigin}/api/v1/me`, { failOnStatusCode: false });

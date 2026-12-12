@@ -76,7 +76,7 @@ jobs:
             echo "::notice::Skipping trial-expiry E2E — E2E_STRIPE_SECRET_KEY is not set."
           elif [ "$E2E_TRIAL_EXPIRY_ENABLED" != "true" ]; then
             echo "run=false" >> "$GITHUB_OUTPUT"
-            echo "::notice::Skipping trial-expiry E2E — set repository variable E2E_TRIAL_EXPIRY_ENABLED=true when LICENSE_DEV_AUTO_TRIAL=false on dev US (after #221)."
+            echo "::notice::Skipping trial-expiry E2E — enable repository variable E2E_TRIAL_EXPIRY_ENABLED=true only after Dev US API has LICENSE_DEV_AUTO_TRIAL=false (#221) and secrets E2E_STRIPE_SECRET_KEY (sk_test_/rk_test_) plus E2E_STRIPE_PRICE_ID matching Dev US STRIPE_PRICE_ID are configured."
           else
             echo "run=true" >> "$GITHUB_OUTPUT"
           fi
