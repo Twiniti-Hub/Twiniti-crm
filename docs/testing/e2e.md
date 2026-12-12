@@ -35,8 +35,9 @@ Use a dedicated test organization. A trialing or active billing state is require
 
 ## Coverage
 
-- Development sign-up page smoke on `loop-dev.twiniti.ai` plus sign-in with a fixed
-  `E2E_DEV_EMAIL` / `E2E_DEV_PASSWORD` account (skips when unset; never creates users).
+- Guarded Development sign-up on `loop-dev.twiniti.ai` (one fresh `e2e-signup-*`
+  account per run after host and Hexclave project guards) plus sign-in with a fixed
+  `E2E_DEV_EMAIL` / `E2E_DEV_PASSWORD` account.
 - Hexclave login and session/bootstrap validation for the persistent test-admin account.
 - Onboarding and billing-gate detection.
 - Authenticated route smoke coverage for overview, contacts, companies, segments, campaigns, forms, workflows, agents, deliverability, settings, billing, and help.

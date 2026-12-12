@@ -4,6 +4,7 @@ import type { BrowserContext, Request } from "@playwright/test";
 
 export type ProductionBoundaries = {
   hexclaveProductionProjectId: string;
+  hexclaveDevelopmentProjectIds: string[];
   productionDeniedHostnames: string[];
   developmentAllowedHostnames: string[];
 };
@@ -28,6 +29,9 @@ export function loadProductionBoundaries(): ProductionBoundaries {
   const raw = JSON.parse(readFileSync(resolveBoundariesPath(), "utf8")) as ProductionBoundaries;
   if (!raw.hexclaveProductionProjectId?.trim()) {
     throw new Error("e2e-production-boundaries.json requires hexclaveProductionProjectId");
+  }
+  if (!Array.isArray(raw.hexclaveDevelopmentProjectIds) || raw.hexclaveDevelopmentProjectIds.length === 0) {
+    throw new Error("e2e-production-boundaries.json requires hexclaveDevelopmentProjectIds");
   }
   return raw;
 }
@@ -56,6 +60,44 @@ export function referencesProductionHexclaveProject(
 ): boolean {
   const marker = boundaries.hexclaveProductionProjectId.trim().toLowerCase();
   return value.toLowerCase().includes(marker);
+}
+
+const HEXCLAVE_PROJECT_UUID =
+  /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i;
+
+export function extractHexclaveProjectIdFromText(value: string): string | null {
+  const match = value.match(HEXCLAVE_PROJECT_UUID);
+  return match ? match[0].toLowerCase() : null;
+}
+
+export function isAllowedDevelopmentHexclaveProjectId(
+  projectId: string,
+  boundaries = loadProductionBoundaries()
+): boolean {
+  const normalized = projectId.trim().toLowerCase();
+  if (!normalized || referencesProductionHexclaveProject(normalized, boundaries)) {
+    return false;
+  }
+  const allowlist = boundaries.hexclaveDevelopmentProjectIds.map((id) => id.trim().toLowerCase());
+  return allowlist.includes(normalized);
+}
+
+export function assertDevelopmentHexclaveProjectId(
+  projectId: string,
+  boundaries = loadProductionBoundaries()
+): void {
+  const normalized = projectId.trim();
+  if (!normalized) {
+    throw new Error("E2E Hexclave guard: missing project id evidence");
+  }
+  if (referencesProductionHexclaveProject(normalized, boundaries)) {
+    throw new Error(`E2E Hexclave guard blocked production project ${normalized}`);
+  }
+  if (!isAllowedDevelopmentHexclaveProjectId(normalized, boundaries)) {
+    throw new Error(
+      `E2E Hexclave guard: project ${normalized} is not an allowed Development Hexclave project`
+    );
+  }
 }
 
 export function productionGuardViolationForUrl(urlString: string): string | null {

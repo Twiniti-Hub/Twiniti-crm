@@ -2,7 +2,9 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   assertDevelopmentE2eBaseUrl,
+  assertDevelopmentHexclaveProjectId,
   developmentCrmHealthLooksReady,
+  isAllowedDevelopmentHexclaveProjectId,
   isDevelopmentAllowedHostname,
   isProductionDeniedHostname,
   loadProductionBoundaries,
@@ -16,6 +18,26 @@ const sampleProdHexclaveUrl = `https://api.hexclave.com/v1/projects/${boundaries
 
 test("production boundaries include the Loop Production Hexclave project marker", () => {
   assert.match(boundaries.hexclaveProductionProjectId, /^bba8d98e/i);
+});
+
+test("development Hexclave allowlist includes loop-dev project and rejects production", () => {
+  assert.match(boundaries.hexclaveDevelopmentProjectIds[0], /^5785fd80-fe83-4eee-975f-41fdc8780a7d$/i);
+  assert.throws(
+    () => assertDevelopmentHexclaveProjectId("bba8d98e-0000-4000-8000-000000000000", boundaries),
+    /blocked production project/
+  );
+  assert.throws(
+    () => assertDevelopmentHexclaveProjectId("00000000-0000-4000-8000-000000000000", boundaries),
+    /not an allowed Development Hexclave project/
+  );
+  assert.doesNotThrow(() =>
+    assertDevelopmentHexclaveProjectId("5785fd80-fe83-4eee-975f-41fdc8780a7d", boundaries)
+  );
+  assert.equal(
+    isAllowedDevelopmentHexclaveProjectId("5785fd80-fe83-4eee-975f-41fdc8780a7d", boundaries),
+    true
+  );
+  assert.equal(isAllowedDevelopmentHexclaveProjectId("bba8d98e-ffff-ffff-ffff-ffffffffffff", boundaries), false);
 });
 
 test("isProductionDeniedHostname rejects canonical and regional production hosts", () => {
