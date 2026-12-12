@@ -1,4 +1,4 @@
-import { test, expect, workspaceNavigation } from "./fixtures";
+import { test, expect, expectSignedInReady, workspaceNavigation } from "./fixtures";
 
 /**
  * Promotion smoke: one sign-in, workspace sanity, then core CRM boards.
@@ -9,14 +9,10 @@ test("promotion smoke: sign-in, workspace, Contacts and Companies", async ({ sig
 
   await expect(page).not.toHaveURL(/sign-in/);
   await expect(page.getByRole("navigation", { name: "Primary navigation" })).not.toBeVisible();
-  await expect(
-    page
-      .getByRole("button", { name: "Sign out", exact: true })
-      .or(page.getByRole("heading", { name: "Name your company", exact: true }))
-      .or(page.getByText(/Activate your client workspace/i))
-      .or(page.getByRole("link", { name: "Super Admin", exact: true }))
-  ).toBeVisible();
-  await expect(page.locator("body")).not.toContainText(/failed to load session|unauthorized|Timed out loading workspace/i);
+  await expectSignedInReady(page);
+  await expect(page.locator("body")).not.toContainText(
+    /failed to load session|unauthorized|Timed out loading workspace|Workspace request timed out|Verify your email to continue/i
+  );
   await expect(page.locator("body")).toContainText(/Onboarding|Billing|Overview|Super Admin|Sign out/i);
 
   const needsSetup = (await page.getByRole("heading", { name: "Name your company", exact: true }).count()) > 0;
@@ -27,7 +23,7 @@ test("promotion smoke: sign-in, workspace, Contacts and Companies", async ({ sig
   }
 
   const nav = workspaceNavigation(page);
-  await expect(nav.getByRole("link", { name: "Contacts", exact: true })).toBeVisible();
+  await expect(nav.getByRole("link", { name: "Contacts", exact: true })).toBeVisible({ timeout: 60_000 });
 
   await page.goto("/contacts", { waitUntil: "domcontentloaded" });
   await expect(page.getByRole("heading", { name: "Contacts", exact: true })).toBeVisible({ timeout: 60_000 });

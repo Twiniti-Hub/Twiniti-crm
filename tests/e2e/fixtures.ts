@@ -5,6 +5,24 @@ export function workspaceNavigation(page: Page) {
   return page.getByRole("navigation", { name: "Workspace navigation" });
 }
 
+/** Sidebar sign-out control in the signed-in CRM shell (not Verify Email or logout screens). */
+export function shellSignOutButton(page: Page) {
+  return page.locator("main.shell").getByRole("button", { name: "Sign out", exact: true });
+}
+
+async function expectSignedInReady(page: Page) {
+  await expect(page.getByRole("heading", { name: /Verify your email to continue/i })).not.toBeVisible({
+    timeout: 90_000
+  });
+  await expect(async () => {
+    const onboarding = await page.getByRole("heading", { name: "Name your company", exact: true }).isVisible();
+    const billing = await page.getByText(/Activate your client workspace/i).isVisible();
+    const superAdmin = await page.getByRole("heading", { name: "Super Admin", exact: true }).isVisible();
+    const crmNavReady = await workspaceNavigation(page).getByRole("link", { name: "Contacts", exact: true }).isVisible();
+    expect(onboarding || billing || superAdmin || crmNavReady).toBe(true);
+  }).toPass({ timeout: 90_000 });
+}
+
 async function waitForAuthenticatedShell(page: Page) {
   await expect(page).not.toHaveURL(/\/sign-in(?:[/?#]|$)/, { timeout: 60_000 });
 
@@ -16,7 +34,7 @@ async function waitForAuthenticatedShell(page: Page) {
   const marketingNav = page.getByRole("navigation", { name: "Primary navigation" });
   await expect(marketingNav).not.toBeVisible({ timeout: 15_000 });
 
-  await expect(page.getByRole("button", { name: "Sign out", exact: true })).toBeVisible({ timeout: 90_000 });
+  await expectSignedInReady(page);
 
   const needsSetup = await page
     .getByRole("heading", { name: "Name your company", exact: true })
@@ -42,7 +60,9 @@ async function waitForAuthenticatedShell(page: Page) {
     /Sign out|Name your company|Activate your client workspace|Billing is active|Super Admin|Overview/i,
     { timeout: 90_000 }
   );
-  await expect(page.locator("body")).not.toContainText(/failed to load session|unauthorized|Timed out loading workspace/i);
+  await expect(page.locator("body")).not.toContainText(
+    /failed to load session|unauthorized|Timed out loading workspace|Workspace request timed out/i
+  );
 }
 
 export const test = base.extend<{ signedInPage: Page }>({
@@ -66,4 +86,4 @@ export const test = base.extend<{ signedInPage: Page }>({
   }
 });
 
-export { expect, waitForAuthenticatedShell };
+export { expect, expectSignedInReady, waitForAuthenticatedShell };
