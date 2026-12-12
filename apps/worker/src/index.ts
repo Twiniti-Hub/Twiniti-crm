@@ -1,4 +1,5 @@
 import { licenseJobHandlers } from "./license-jobs.js";
+import { runBillingResyncSweep } from "./billing-resync-sweep.js";
 import { enqueueDueContactSyncs, processContactSyncJob } from "./contact-sync.js";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -13,6 +14,7 @@ import {
 import { webVisitorIncomingPayloadSchema, webVisitorSettingsSchema, type RegionCode } from "@twiniti/contracts";
 import {
   createLicenseApiClient,
+  isWorkspaceEntitled,
   type AgentProvisionInput,
   type AgentRevokeInput,
   type ProvisionOrganizationInput,
@@ -112,6 +114,10 @@ const workerRuntimeEnv = resolveWorkerRuntimeEnvironment({
   appEnv: process.env.APP_ENV,
   deploymentEnv: process.env.DEPLOYMENT_ENV ?? env.DEPLOYMENT_ENV
 });
+const BILLING_RESYNC_SWEEP_INTERVAL_MS = 7 * 60_000;
+let lastBillingResyncSweepAt = 0;
+let billingResyncSweepRunning = false;
+
 const workerPolling = resolveWorkerPollingConfig({
   deploymentEnv: workerRuntimeEnv,
   jobsPollEnabled: process.env.JOBS_POLL_ENABLED,
@@ -1062,7 +1068,7 @@ async function processLicenseAgentRevoke(payload: AgentRevokeInput & { idempoten
 
 async function assertWorkerLicense(organizationId: string) {
   const billing = await getOrganizationBilling(db, organizationId);
-  if (!billing || !["active", "trialing"].includes(billing.status)) {
+  if (!isWorkspaceEntitled(billing)) {
     throw new Error("Organization billing is not active");
   }
   if (!licenseApi.configured) return;
@@ -1209,6 +1215,16 @@ async function tick(): Promise<boolean> {
       db = target.db;
       if (env.CONTACT_SYNC_ENABLED) {
         await withServiceRls(db, null, (serviceDb) => enqueueDueContactSyncs(serviceDb));
+      }
+      const nowMs = Date.now();
+      if (!billingResyncSweepRunning && nowMs - lastBillingResyncSweepAt >= BILLING_RESYNC_SWEEP_INTERVAL_MS) {
+        billingResyncSweepRunning = true;
+        lastBillingResyncSweepAt = nowMs;
+        try {
+          await withServiceRls(db, null, (serviceDb) => runBillingResyncSweep(serviceDb, env));
+        } finally {
+          billingResyncSweepRunning = false;
+        }
       }
       const claimed = await withServiceRls(db, null, (serviceDb) => claimJobs(serviceDb, 5));
       if (claimed.length > 0) hadWork = true;

@@ -14,6 +14,7 @@ import {
   revokeMcpOauthRefreshToken,
   type Db
 } from "@twiniti/db";
+import { effectiveOrganizationBillingStatus } from "@twiniti/license-api";
 import { eq } from "drizzle-orm";
 
 export type OauthGrantRow = NonNullable<Awaited<ReturnType<typeof getMcpOauthGrantById>>>;
@@ -91,7 +92,7 @@ export function createMcpOauthStore(db: Db): McpOauthStore {
     },
     async getBillingStatus(organizationId) {
       const billing = await getOrganizationBilling(db, organizationId);
-      return billing?.status ?? null;
+      return effectiveOrganizationBillingStatus(billing) ?? null;
     },
     async getOrganizationResidencyRegion(organizationId) {
       const rows = await db
