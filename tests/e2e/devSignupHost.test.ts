@@ -35,13 +35,16 @@ test("assertDevSignupHostname accepts the configured Development host", () => {
   }
 });
 
-test("signup.spec stays on Development and never follows the marketing CTA", () => {
+test("signup.spec stays on Development with guards before account creation", () => {
   const source = fs.readFileSync(signupSpecPath, "utf8");
   assert.doesNotMatch(source, /Start free/i);
-  assert.doesNotMatch(source, /Create account[^\n]*\.click\(/);
-  assert.doesNotMatch(source, /e2e-signup-/);
+  assert.match(source, /assertDevelopmentE2eBaseUrl/);
   assert.match(source, /assertDevSignupHostname/);
+  assert.match(source, /assertPageUsesDevelopmentHexclaveProject/);
+  assert.match(source, /e2e-signup-/);
+  assert.match(source, /Create account/i);
   assert.match(source, /devSignUpUrl/);
   assert.match(source, /E2E_DEV_EMAIL/);
   assert.match(source, /describe\.configure\(\{\s*retries:\s*0\s*\}\)/);
+  assert.doesNotMatch(source, /no generated accounts/);
 });

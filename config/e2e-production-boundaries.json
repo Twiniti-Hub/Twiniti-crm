@@ -1,5 +1,8 @@
 {
   "hexclaveProductionProjectId": "bba8d98e",
+  "hexclaveDevelopmentProjectIds": [
+    "5785fd80-fe83-4eee-975f-41fdc8780a7d"
+  ],
   "productionDeniedHostnames": [
     "loop.twiniti.ai",
     "loop-mcp.twiniti.ai",
