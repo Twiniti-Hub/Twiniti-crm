@@ -15,12 +15,11 @@ async function expectSignedInReady(page: Page) {
     timeout: 90_000
   });
   await expect(async () => {
-    const ready =
-      (await page.getByRole("heading", { name: "Name your company", exact: true }).isVisible())
-      || (await page.getByText(/Activate your client workspace/i).isVisible())
-      || (await page.getByRole("heading", { name: "Super Admin", exact: true }).isVisible())
-      || (await shellSignOutButton(page).isVisible());
-    expect(ready).toBe(true);
+    const onboarding = await page.getByRole("heading", { name: "Name your company", exact: true }).isVisible();
+    const billing = await page.getByText(/Activate your client workspace/i).isVisible();
+    const superAdmin = await page.getByRole("heading", { name: "Super Admin", exact: true }).isVisible();
+    const crmNavReady = await workspaceNavigation(page).getByRole("link", { name: "Contacts", exact: true }).isVisible();
+    expect(onboarding || billing || superAdmin || crmNavReady).toBe(true);
   }).toPass({ timeout: 90_000 });
 }
 
@@ -61,7 +60,9 @@ async function waitForAuthenticatedShell(page: Page) {
     /Sign out|Name your company|Activate your client workspace|Billing is active|Super Admin|Overview/i,
     { timeout: 90_000 }
   );
-  await expect(page.locator("body")).not.toContainText(/failed to load session|unauthorized|Timed out loading workspace/i);
+  await expect(page.locator("body")).not.toContainText(
+    /failed to load session|unauthorized|Timed out loading workspace|Workspace request timed out/i
+  );
 }
 
 export const test = base.extend<{ signedInPage: Page }>({

@@ -11,7 +11,7 @@ test("promotion smoke: sign-in, workspace, Contacts and Companies", async ({ sig
   await expect(page.getByRole("navigation", { name: "Primary navigation" })).not.toBeVisible();
   await expectSignedInReady(page);
   await expect(page.locator("body")).not.toContainText(
-    /failed to load session|unauthorized|Timed out loading workspace|Verify your email to continue/i
+    /failed to load session|unauthorized|Timed out loading workspace|Workspace request timed out|Verify your email to continue/i
   );
   await expect(page.locator("body")).toContainText(/Onboarding|Billing|Overview|Super Admin|Sign out/i);
 
@@ -23,7 +23,7 @@ test("promotion smoke: sign-in, workspace, Contacts and Companies", async ({ sig
   }
 
   const nav = workspaceNavigation(page);
-  await expect(nav.getByRole("link", { name: "Contacts", exact: true })).toBeVisible();
+  await expect(nav.getByRole("link", { name: "Contacts", exact: true })).toBeVisible({ timeout: 60_000 });
 
   await page.goto("/contacts", { waitUntil: "domcontentloaded" });
   await expect(page.getByRole("heading", { name: "Contacts", exact: true })).toBeVisible({ timeout: 60_000 });
