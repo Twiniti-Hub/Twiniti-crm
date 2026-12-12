@@ -2,7 +2,7 @@
 
 ## [Unreleased]
 
-- TWI-1137: harden the Development promotion E2E gate by warming regional CRM `/health` and the sign-in surface (not router-only readiness), bounding curl timeouts for Render cold starts, waiting for workspace CRM nav links after `/me` (not sign-out alone), and routing board smoke through scoped navigation plus direct `/contacts` and `/companies` loads. No database or package-version change.
+- TWI-1137: harden the Development promotion E2E gate by warming regional CRM `/health` and the sign-in surface (not router-only readiness), bounding curl timeouts for Render cold starts, waiting for workspace CRM nav links after `/me` (not sign-out alone), routing board smoke through direct `/contacts` and `/companies` loads, and using a single promotion smoke test so CI retries do not repeat Hexclave sign-in. No database or package-version change.
 
 - TWI-1128: add `@twiniti/mcp-gateway`, a Streamable HTTP façade that aggregates Loop and Needful Things MCP tools behind one endpoint with namespaced tools (`loop.*`, `nt.*`), per-backend credential headers, and regional URL selection. Includes integration tests, architecture documentation, and a Development Render service stub. No database or package-version change.
 
