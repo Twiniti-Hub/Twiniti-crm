@@ -58,8 +58,8 @@ jobs:
     name: E2E / development-signup
     runs-on: ubuntu-24.04
     timeout-minutes: 25
-    # Reuses a fixed Development account; never provisions users or follows the
-    # marketing CTA. Upload its report separately from the CRM promotion gate.
+    # Guarded loop-dev signup (one fresh account per run) plus fixed dev-account
+    # sign-in. Upload its report separately from the CRM promotion gate.
     continue-on-error: true
     env:
       E2E_BASE_URL: ${{ secrets.E2E_BASE_URL }}
