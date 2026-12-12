@@ -168,7 +168,7 @@ test("Development trial expiry locks the workspace, redirects to billing, and un
   await expect(page.getByRole("heading", { name: /Activate your client workspace|subscription has expired/i })).toBeVisible();
 
   await payCustomerWithTestCard(stripe, customer.id);
-  await stripe.testHelpers.testClocks.advance(testClock.id, { frozen_time: trialEnd + 600 });
+  await stripe.testHelpers.testClocks.advance(testClock.id, { frozen_time: nowSec + 600 });
 
   const checkoutButton = page.getByRole("button", { name: /Start checkout|Subscribe|Activate|Update/i });
   if (await checkoutButton.isVisible()) {
