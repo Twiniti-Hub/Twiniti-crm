@@ -2,7 +2,7 @@ import type { LicenseCheck } from "./index.js";
 
 export const LICENSE_REFRESH_MS = 5 * 60_000;
 export const LICENSE_OUTAGE_GRACE_MS = 24 * 60 * 60_000;
-/** Grace after currentPeriodEnd before the worker sweep re-syncs active subscriptions from Stripe. */
+/** Paying customers stay entitled for this long after currentPeriodEnd while renewal notices catch up. */
 export const ACTIVE_PERIOD_END_RESYNC_GRACE_MS = 3 * 60 * 60_000;
 
 export type WorkspaceBillingPeriod = {
@@ -15,14 +15,31 @@ export function workspacePeriodEnd(billing: WorkspaceBillingPeriod): Date | null
   return billing.status === "trialing" ? billing.trialEnd : billing.currentPeriodEnd;
 }
 
-export function isWorkspacePeriodExpired(billing: WorkspaceBillingPeriod, now: number): boolean {
-  const periodEnd = workspacePeriodEnd(billing);
-  return Boolean(periodEnd && periodEnd.getTime() <= now);
+/** Inclusive entitlement cutoff (ms since epoch); null means no period cap for active workspaces. */
+export function workspaceEntitlementDeadlineMs(billing: WorkspaceBillingPeriod): number | null {
+  if (billing.status === "trialing") {
+    return billing.trialEnd?.getTime() ?? null;
+  }
+  if (billing.status === "active") {
+    if (!billing.currentPeriodEnd) return null;
+    return billing.currentPeriodEnd.getTime() + ACTIVE_PERIOD_END_RESYNC_GRACE_MS;
+  }
+  return 0;
 }
 
-export function isWorkspaceEntitled(billing: WorkspaceBillingPeriod | null | undefined, now: number = Date.now()): boolean {
+export function isWorkspaceEntitled(
+  billing: WorkspaceBillingPeriod | null | undefined,
+  now: number = Date.now()
+): boolean {
   if (!billing || !["active", "trialing"].includes(billing.status)) return false;
-  return !isWorkspacePeriodExpired(billing, now);
+  const deadline = workspaceEntitlementDeadlineMs(billing);
+  if (deadline === null) return true;
+  return now < deadline;
+}
+
+export function isWorkspacePeriodExpired(billing: WorkspaceBillingPeriod, now: number): boolean {
+  if (!billing || !["active", "trialing"].includes(billing.status)) return false;
+  return !isWorkspaceEntitled(billing, now);
 }
 
 export function effectiveOrganizationBillingStatus(
@@ -30,7 +47,7 @@ export function effectiveOrganizationBillingStatus(
   now: number = Date.now()
 ): string | null {
   if (!billing) return null;
-  if (["active", "trialing"].includes(billing.status) && isWorkspacePeriodExpired(billing, now)) return "expired";
+  if (["active", "trialing"].includes(billing.status) && !isWorkspaceEntitled(billing, now)) return "expired";
   return billing.status;
 }
 
@@ -77,14 +94,17 @@ export function localEntitlement(billing: Billing | null, verification: LicenseV
   }
   if (check?.expiresAt && Date.parse(check.expiresAt) <= now) return result("license_denied");
   if (["expired", "revoked", "suspended"].includes(check?.licenseStatus ?? "")) return result("license_denied");
-  if (isWorkspacePeriodExpired(billing, now)) return result("expired");
-  const periodEnd = workspacePeriodEnd(billing);
+  if (!isWorkspaceEntitled(billing, now)) return result("expired");
+  const entitlementDeadline = workspaceEntitlementDeadlineMs(billing);
   const checkedAt = Date.parse(verification?.checkedAt ?? "");
   const confirmedTrial = billing.status === "trialing" && billing.stripeSubscriptionStatus === "trialing"
     && billing.stripeSubscriptionId && billing.trialStart && billing.trialEnd;
   const base = check?.decision === "allow" ? checkedAt : confirmedTrial ? billing.trialStart!.getTime() : NaN;
-  const deadline = Math.min(base + LICENSE_OUTAGE_GRACE_MS, periodEnd?.getTime() ?? Infinity,
-    check?.expiresAt ? Date.parse(check.expiresAt) : Infinity);
+  const deadline = Math.min(
+    base + LICENSE_OUTAGE_GRACE_MS,
+    entitlementDeadline ?? Infinity,
+    check?.expiresAt ? Date.parse(check.expiresAt) : Infinity
+  );
   const allowed = Number.isFinite(deadline) && now < deadline;
   const fresh = check?.decision === "allow" && now - checkedAt < LICENSE_REFRESH_MS && !verification?.failureReason;
   if (fresh && allowed) return result(billing.status);

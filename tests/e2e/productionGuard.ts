@@ -178,6 +178,28 @@ export async function installProductionGuard(context: BrowserContext): Promise<v
   });
 }
 
+export function assertDevelopmentE2eRegionalApiUrl(rawBaseUrl: string | undefined): string {
+  const trimmed = rawBaseUrl?.trim();
+  if (!trimmed) {
+    throw new Error("E2E regional API URL must be set before calling the regional CRM API");
+  }
+  let host: string;
+  try {
+    host = new URL(trimmed).hostname;
+  } catch {
+    throw new Error(`E2E regional API URL is not a valid URL: ${trimmed}`);
+  }
+  if (isProductionDeniedHostname(host)) {
+    throw new Error(`E2E regional API URL points at production host ${host}`);
+  }
+  if (!isDevelopmentAllowedHostname(host)) {
+    throw new Error(
+      `E2E regional API URL host ${host} is not in the Development allowlist (loop-dev or dev onrender origins)`
+    );
+  }
+  return trimmed.replace(/\/$/, "");
+}
+
 export function assertDevelopmentE2eBaseUrl(rawBaseUrl: string | undefined): void {
   const trimmed = rawBaseUrl?.trim();
   if (!trimmed) {

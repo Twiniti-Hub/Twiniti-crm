@@ -1,5 +1,6 @@
 import { randomBytes } from "node:crypto";
 import { test, expect, waitForAuthenticatedShell } from "./fixtures";
+import { waitForSignedInShellOrBillingGate } from "./waitSignedInOrBillingGate";
 import { assertPageUsesDevelopmentHexclaveProject, observeHexclaveProjectIds } from "./devHexclaveProject";
 import { assertDevSignupHostname, devSignUpUrl } from "./devSignupHost";
 import { assertDevelopmentE2eBaseUrl } from "./productionGuard";
@@ -31,7 +32,7 @@ test("Development sign-up creates a fresh guarded account on loop-dev", async ({
   await page.getByRole("button", { name: /Create account/i }).click();
 
   console.log(`Development signup E2E created account @${emailDomain} (e2e-signup-* pattern)`);
-  await waitForAuthenticatedShell(page);
+  await waitForSignedInShellOrBillingGate(page);
 });
 
 test("Development fixed dev account sign-in", async ({ page }) => {

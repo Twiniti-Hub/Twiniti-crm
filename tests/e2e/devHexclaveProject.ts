@@ -42,7 +42,13 @@ export function observeHexclaveProjectIds(page: Page): () => HexclavePageObserva
   return () => ({ projectIds: [...projectIds], clientBundles: [...clientBundles] });
 }
 
-function assertObservedHexclaveEvidence(observation: HexclavePageObservation): string {
+export function delayMs(ms: number): Promise<void> {
+  return new Promise((resolve) => {
+    setTimeout(resolve, ms);
+  });
+}
+
+export function assertObservedHexclaveEvidence(observation: HexclavePageObservation): string {
   for (const bundle of observation.clientBundles) {
     const projectId = resolveDevelopmentHexclaveProjectFromClientBundle(bundle);
     if (projectId) return projectId;
@@ -73,24 +79,37 @@ async function readHexclaveProjectIdFromLoadedBundle(page: Page): Promise<string
   return resolveDevelopmentHexclaveProjectFromClientBundle(await response.text());
 }
 
-export async function assertPageUsesDevelopmentHexclaveProject(
-  page: Page,
+export async function resolveDevelopmentHexclaveProjectWithRetry(
   readObservation: () => HexclavePageObservation,
-  options: { timeoutMs?: number } = {}
+  readBundle: () => Promise<string | null>,
+  options: { timeoutMs?: number; sleep?: (ms: number) => Promise<void> } = {}
 ): Promise<string> {
   const timeoutMs = options.timeoutMs ?? 30_000;
+  const sleep = options.sleep ?? delayMs;
   const deadline = Date.now() + timeoutMs;
   while (Date.now() < deadline) {
     const projectId = assertObservedHexclaveEvidence(readObservation());
     if (projectId) return projectId;
 
-    const fromBundle = await readHexclaveProjectIdFromLoadedBundle(page);
+    const fromBundle = await readBundle();
     if (fromBundle) return fromBundle;
 
-    await page.waitForTimeout(200);
+    await sleep(200);
   }
   throw new Error(
     "E2E Hexclave guard: could not prove the page uses a Development Hexclave project from runtime evidence"
+  );
+}
+
+export async function assertPageUsesDevelopmentHexclaveProject(
+  page: Page,
+  readObservation: () => HexclavePageObservation,
+  options: { timeoutMs?: number } = {}
+): Promise<string> {
+  return resolveDevelopmentHexclaveProjectWithRetry(
+    readObservation,
+    () => readHexclaveProjectIdFromLoadedBundle(page),
+    options
   );
 }
 
