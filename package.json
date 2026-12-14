@@ -14,7 +14,7 @@
     "e2e": "playwright test",
     "e2e:ui": "playwright test --ui",
     "e2e:install": "playwright install chromium",
-    "test": "pnpm --filter @twiniti/config test && pnpm --filter @twiniti/worker test && pnpm --filter @twiniti/db test && pnpm --filter @twiniti/email test && pnpm --filter @twiniti/license-api test && pnpm --filter @twiniti/api test && pnpm --filter @twiniti/billing-gateway test && pnpm --filter @twiniti/web test && pnpm --filter @twiniti/landing test && pnpm --filter @twiniti/router test",
+    "test": "pnpm --filter @twiniti/analytics test && pnpm --filter @twiniti/config test && pnpm --filter @twiniti/worker test && pnpm --filter @twiniti/db test && pnpm --filter @twiniti/email test && pnpm --filter @twiniti/license-api test && pnpm --filter @twiniti/api test && pnpm --filter @twiniti/billing-gateway test && pnpm --filter @twiniti/mcp-gateway test && pnpm --filter @twiniti/web test && pnpm --filter @twiniti/landing test && pnpm --filter @twiniti/router test && pnpm --filter @twiniti/worker exec tsx --test ../../tests/e2e/devHexclaveProject.test.ts",
     "policy:check": "node scripts/policy/check-release-policy.mjs",
     "policy:identity-test": "node --test scripts/policy/github-bot-identity.test.mjs",
     "policy:db-chain": "node scripts/policy/check-migration-chain.mjs",
@@ -22,7 +22,8 @@
     "db:generate": "pnpm --filter @twiniti/db db:generate",
     "db:migrate": "pnpm --filter @twiniti/db db:migrate",
     "db:migrate:regional": "node --env-file=.env scripts/migrate-regional.mjs",
-    "db:verify:regional": "pnpm --filter @twiniti/db exec tsx scripts/verify-regional-schemas.ts"
+    "db:verify:regional": "pnpm --filter @twiniti/db exec tsx scripts/verify-regional-schemas.ts",
+    "test:canvas": "playwright test --config tests/ui/playwright.config.ts"
   },
   "pnpm": {
     "overrides": {
@@ -34,6 +35,7 @@
   "devDependencies": {
     "@playwright/test": "^1.62.1",
     "@types/node": "^22.15.0",
+    "stripe": "^22.4.0",
     "typescript": "^5.8.3"
   }
 }

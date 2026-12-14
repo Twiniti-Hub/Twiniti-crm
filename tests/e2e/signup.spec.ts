@@ -1,28 +1,62 @@
-import { test, expect } from "./fixtures";
+import { randomBytes } from "node:crypto";
+import { test, expect, waitForAuthenticatedShell } from "./fixtures";
+import { waitForSignedInShellOrBillingGate } from "./waitSignedInOrBillingGate";
+import { assertPageUsesDevelopmentHexclaveProject, observeHexclaveProjectIds } from "./devHexclaveProject";
+import { assertDevSignupHostname, devSignUpUrl } from "./devSignupHost";
+import { assertDevelopmentE2eBaseUrl } from "./productionGuard";
 
-test("new user can create an account and reach email verification", async ({ page, baseURL }) => {
-  test.setTimeout(90_000);
-  const runId = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+test.describe.configure({ retries: 0 });
+
+test("Development sign-up creates a fresh guarded account on loop-dev", async ({ page }) => {
+  assertDevelopmentE2eBaseUrl(process.env.E2E_BASE_URL);
+
+  const readProjectIds = observeHexclaveProjectIds(page);
+  const runId = `${Date.now()}-${randomBytes(4).toString("hex")}`;
   const emailDomain = process.env.E2E_SIGNUP_EMAIL_DOMAIN ?? "example.test";
-  const email = process.env.E2E_SIGNUP_EMAIL ?? `e2e-signup-${runId}@${emailDomain}`;
-  const password = process.env.E2E_SIGNUP_PASSWORD ?? `Twiniti-E2E-${runId}!`;
+  const email = `e2e-signup-${runId}@${emailDomain}`;
+  const password = `Twiniti-E2E-${runId}!`;
 
-  const landingUrl = process.env.E2E_LANDING_URL ?? baseURL ?? "https://loop-dev.twiniti.ai";
-  await page.goto(landingUrl, { waitUntil: "domcontentloaded" });
-  await page.getByRole("link", { name: /Start free/i }).first().click();
-  await expect(page).toHaveURL(/\/sign-up(?:[/?#]|$)/);
+  await page.goto(devSignUpUrl(), { waitUntil: "domcontentloaded" });
+  assertDevSignupHostname(new URL(page.url()).hostname);
+  await assertPageUsesDevelopmentHexclaveProject(page, readProjectIds);
+
+  await expect(page.getByRole("heading", { name: "Start your Loop workspace" })).toBeVisible();
+  await expect(page.getByRole("button", { name: /Create account/i })).toBeVisible();
+
+  assertDevSignupHostname(new URL(page.url()).hostname);
+
   await page.getByLabel("Company name", { exact: true }).fill(`E2E Workspace ${runId}`);
   await page.locator("select").first().selectOption({ label: "United States" });
   await page.getByLabel("Work email", { exact: true }).fill(email);
   await page.getByLabel("Password", { exact: true }).fill(password);
-  await page.getByRole("button", { name: "Create account", exact: true }).click();
+  await page.getByRole("button", { name: /Create account/i }).click();
 
-  // Email verification is authoritative and must precede workspace creation.
-  // Checkout is exercised separately with a verified authenticated account.
-  await expect(page).toHaveURL(/\/onboarding(?:[/?#]|$)/, { timeout: 60_000 });
-  await expect(page.getByRole("heading", { name: "Verify your email to continue" })).toBeVisible();
-  await expect(page.getByText(email, { exact: false })).toBeVisible();
-  await expect(page.getByRole("button", { name: "I’ve verified my email — continue" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Resend verification email" })).toBeVisible();
-  await expect(page.getByRole("link", { name: "Sign out" })).toBeVisible();
+  console.log(`Development signup E2E created account @${emailDomain} (e2e-signup-* pattern)`);
+  await waitForSignedInShellOrBillingGate(page);
+});
+
+test("Development fixed dev account sign-in", async ({ page }) => {
+  const email = process.env.E2E_DEV_EMAIL;
+  const password = process.env.E2E_DEV_PASSWORD;
+  test.skip(
+    !email || !password,
+    "E2E_DEV_EMAIL and E2E_DEV_PASSWORD must be set for the fixed Development account sign-in."
+  );
+
+  assertDevelopmentE2eBaseUrl(process.env.E2E_BASE_URL);
+
+  await page.goto(devSignUpUrl(), { waitUntil: "domcontentloaded" });
+  assertDevSignupHostname(new URL(page.url()).hostname);
+
+  await expect(page.getByRole("heading", { name: "Start your Loop workspace" })).toBeVisible();
+  await expect(page.getByRole("button", { name: /Create account/i })).toBeVisible();
+
+  const signInUrl = new URL("/sign-in", devSignUpUrl()).toString();
+  await page.goto(signInUrl, { waitUntil: "domcontentloaded" });
+  assertDevSignupHostname(new URL(page.url()).hostname);
+
+  await page.getByLabel(/email/i).fill(email);
+  await page.getByRole("textbox", { name: /password/i }).fill(password!);
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await waitForAuthenticatedShell(page);
 });

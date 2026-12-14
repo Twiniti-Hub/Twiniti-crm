@@ -1,8 +1,10 @@
+import { translateLabel as t, useLanguage } from "../lib/i18n";
 import { Navigate, Outlet, Route, Routes, useLocation } from "react-router";
 import { useEffect, useState, type ReactNode } from "react";
 import { api } from "../lib/api";
 import type { Me } from "../lib/me";
 import { AcceptInvitePage } from "../pages/AcceptInvitePage";
+import { OAuthConsentPage } from "../pages/OAuthConsentPage";
 import { AgentsPage } from "../pages/AgentsPage";
 import { AttentionPage } from "../pages/AttentionPage";
 import { BillingPage } from "../pages/BillingPage";
@@ -24,6 +26,7 @@ import { WorkflowsPage } from "../pages/WorkflowsPage";
 import { Shell } from "./Shell";
 
 function WorkspaceGate() {
+  useLanguage();
   const location = useLocation();
   const [me, setMe] = useState<Me | null>(null);
   const [loading, setLoading] = useState(true);
@@ -36,7 +39,7 @@ function WorkspaceGate() {
   }, []);
 
   if (loading) {
-    return <div className="banner info">Loading workspace…</div>;
+    return <div className="banner info">{t("Loading workspace…")}</div>;
   }
 
   if (location.pathname.startsWith("/super-admin") || !me || !me.isSuperAdmin || me.organizationId) {
@@ -46,6 +49,7 @@ function WorkspaceGate() {
 }
 
 function CompanyFeature({ children }: { children: ReactNode }) {
+  useLanguage();
   const [me, setMe] = useState<Me | null>(null);
   const [loading, setLoading] = useState(true);
   useEffect(() => {
@@ -54,15 +58,17 @@ function CompanyFeature({ children }: { children: ReactNode }) {
       .catch(() => setMe(null))
       .finally(() => setLoading(false));
   }, []);
-  if (loading) return <div className="banner info">Loading workspace…</div>;
+  if (loading) return <div className="banner info">{t("Loading workspace…")}</div>;
   return me?.workspaceKind === "personal" ? <Navigate to="/" replace /> : <>{children}</>;
 }
 
 export function CrmRoutes() {
+  useLanguage();
   return (
     <Routes>
       {/* Personal members can still accept a company invite without leaving CRM auth. */}
       <Route path="accept-invite" element={<AcceptInvitePage />} />
+      <Route path="oauth/consent" element={<OAuthConsentPage />} />
       <Route element={<Shell />}>
         <Route element={<WorkspaceGate />}>
         <Route index element={<OverviewPage />} />

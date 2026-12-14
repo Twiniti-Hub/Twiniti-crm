@@ -1,5 +1,44 @@
 # Agent instructions (Twiniti CRM)
 
+## MCP gateway subscriber OAuth (0.10.56.0)
+
+TWI-1128: the central MCP gateway (`apps/mcp-gateway`) hosts subscriber OAuth 2.1 (Option B):
+RFC 9728 PRM, gateway AS routes, JWKS, PKCE S256, DCR/CIMD, dual legacy
+`MCP_GATEWAY_BEARER_TOKEN` + agent header until `MCP_LEGACY_AUTH_SUNSET` (optional ISO 8601,
+set in Render at prod OAuth launch, ~30 days out). Grants and refresh tokens live in
+regional DBs (additive migration `0030_mcp_oauth.sql`); the gateway signs access tokens and
+uses `x-mcp-gateway-assertion` to regional `/internal/mcp-gateway/mcp` (no client token
+passthrough). Launch `scopes_supported` include writes; consent and Connected apps UI live in
+`apps/web`. Regional APIs need `MCP_GATEWAY_OAUTH_ISSUER` and `MCP_GATEWAY_OAUTH_JWKS_URL`.
+
+## Interface languages (0.10.55.26)
+
+TWI-1124: the application shell offers English (default), French, Spanish and
+Portuguese. Use explicit `translateLabel` calls and subscribe with `useLanguage`
+in components that render them; never remount routes/forms to change language.
+Only translate system labels. Preserve customer content, custom field names,
+record values, CSV header examples, enum/API values and public/authentication
+pages. Store the preference in `twiniti.interface-language`; unsupported values
+fall back to English and blocked storage must allow session-only switching.
+See `docs/architecture/INTERFACE_LANGUAGES.md`; `pnpm test:canvas` includes locale
+and data-preservation coverage. No translation service or paid component.
+
+## Free AI Canvas UI (0.10.55.24)
+
+Revision 0.10.55.25: month navigation must retain a tabbable calendar day;
+successful Contacts/Companies reloads must clear list errors, including after
+record creation. Browser regressions cover these recovery paths.
+
+TWI-1122: use only the free Andromeda Legacy components under
+`apps/web/src/components/aicanvas/andromeda`. Never install Premium/Pro or Brain
+packages. `CanvasSurface` adapts shared tokens to the existing light Precision
+Stark app theme; preserve public landing styles and omit Tailwind preflight.
+Keep the UTC contact-growth report workspace-scoped, bounded to 366 inclusive
+days and zero-filled. Counts exclude archived/merged contacts; do not invent
+historical totals. Preserve server list filtering/pagination, direct record
+links, drawer keyboard/focus behavior and real import row counters. See
+`docs/architecture/AI_CANVAS.md`; run `pnpm test:canvas` for browser coverage.
+
 ## Signup promotion gate (0.10.55.22)
 
 TWI-1111 follow-up: the public Development signup E2E stops at the mandatory

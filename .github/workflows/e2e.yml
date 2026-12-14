@@ -31,23 +31,15 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm e2e:install
-      # Wait for the regional app that E2E hits so smoke does not race Render deploy.
-      - name: Wait for Development US health
+      - name: Assert E2E base URL is Development
         env:
           E2E_BASE_URL: ${{ secrets.E2E_BASE_URL }}
-        run: |
-          set -euo pipefail
-          base="${E2E_BASE_URL%/}"
-          for i in $(seq 1 36); do
-            if curl -fsS "$base/health" | grep -Eq '"status":"ok"|"ok":true'; then
-              echo "Development health ok"
-              exit 0
-            fi
-            echo "waiting for health ($i/36)"
-            sleep 5
-          done
-          echo "::error::Development US health did not become ready in time"
-          exit 1
+        run: pnpm --filter @twiniti/landing exec tsx ../../scripts/e2e/assert-development-base-url.ts
+      # Warm the regional CRM API + sign-in surface (router /health alone is insufficient).
+      - name: Wait for Development CRM health
+        env:
+          E2E_BASE_URL: ${{ secrets.E2E_BASE_URL }}
+        run: pnpm --filter @twiniti/landing exec tsx ../../scripts/e2e/wait-development-crm-health.ts
       # Promotion evidence is the authenticated CRM smoke only. Signup/Stripe is a
       # longer journey tracked separately so a Checkout flake cannot block release.
       # Do not pass a bare `--` before the file path: Playwright treats args after
@@ -62,19 +54,78 @@ jobs:
             test-results/
           if-no-files-found: ignore
 
+  trial-expiry:
+    name: E2E / development-trial-expiry
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      E2E_BASE_URL: ${{ secrets.E2E_BASE_URL }}
+      E2E_REGIONAL_API_URL: ${{ secrets.E2E_REGIONAL_API_URL }}
+      E2E_STRIPE_SECRET_KEY: ${{ secrets.E2E_STRIPE_SECRET_KEY }}
+      E2E_STRIPE_PRICE_ID: ${{ secrets.E2E_STRIPE_PRICE_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Gate trial-expiry E2E
+        id: trial_expiry_gate
+        env:
+          E2E_STRIPE_SECRET_KEY: ${{ secrets.E2E_STRIPE_SECRET_KEY }}
+          E2E_TRIAL_EXPIRY_ENABLED: ${{ vars.E2E_TRIAL_EXPIRY_ENABLED }}
+        run: |
+          if [ -z "$E2E_STRIPE_SECRET_KEY" ]; then
+            echo "run=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Skipping trial-expiry E2E — E2E_STRIPE_SECRET_KEY is not set."
+          elif [ "$E2E_TRIAL_EXPIRY_ENABLED" != "true" ]; then
+            echo "run=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Skipping trial-expiry E2E — set repository variable E2E_TRIAL_EXPIRY_ENABLED=true when ready to run. Requires secrets E2E_STRIPE_SECRET_KEY (sk_test_/rk_test_), E2E_STRIPE_PRICE_ID (same Price as Dev US STRIPE_PRICE_ID), and Dev US LICENSE_DEV_AUTO_TRIAL=false so API /me and contacts return billingStatus expired (not synthetic trialing) after the Stripe trial ends."
+          else
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: pnpm/action-setup@v4
+        if: steps.trial_expiry_gate.outputs.run == 'true'
+        with:
+          version: 10.17.1
+      - uses: actions/setup-node@v4
+        if: steps.trial_expiry_gate.outputs.run == 'true'
+        with:
+          node-version: 22.22.0
+          cache: pnpm
+      - if: steps.trial_expiry_gate.outputs.run == 'true'
+        run: pnpm install --frozen-lockfile
+      - if: steps.trial_expiry_gate.outputs.run == 'true'
+        run: pnpm e2e:install
+      - name: Assert E2E base URL is Development
+        if: steps.trial_expiry_gate.outputs.run == 'true'
+        env:
+          E2E_BASE_URL: ${{ secrets.E2E_BASE_URL }}
+        run: pnpm --filter @twiniti/landing exec tsx ../../scripts/e2e/assert-development-base-url.ts
+      - name: Wait for Development CRM health
+        if: steps.trial_expiry_gate.outputs.run == 'true'
+        env:
+          E2E_BASE_URL: ${{ secrets.E2E_BASE_URL }}
+        run: pnpm --filter @twiniti/landing exec tsx ../../scripts/e2e/wait-development-crm-health.ts
+      - name: Run trial-expiry Playwright
+        if: steps.trial_expiry_gate.outputs.run == 'true'
+        run: pnpm exec playwright test tests/e2e/trial-expiry.spec.ts --retries=0
+      - if: always() && steps.trial_expiry_gate.outputs.run == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report-trial-expiry
+          path: |
+            playwright-report/
+            test-results/
+          if-no-files-found: ignore
+
   signup:
     name: E2E / development-signup
     runs-on: ubuntu-24.04
     timeout-minutes: 25
-    # Stripe-hosted Checkout availability is an observational signal. Keep the
-    # generated signup journey running and upload its report, but do not let a
-    # provider/environment failure block the authenticated CRM promotion gate.
+    # Guarded loop-dev signup (one fresh account per run) plus fixed dev-account
+    # sign-in. Upload its report separately from the CRM promotion gate.
     continue-on-error: true
     env:
-      E2E_LANDING_URL: ${{ secrets.E2E_LANDING_URL }}
       E2E_BASE_URL: ${{ secrets.E2E_BASE_URL }}
-      E2E_EMAIL: ${{ secrets.E2E_EMAIL }}
-      E2E_PASSWORD: ${{ secrets.E2E_PASSWORD }}
+      E2E_DEV_EMAIL: ${{ secrets.E2E_DEV_EMAIL }}
+      E2E_DEV_PASSWORD: ${{ secrets.E2E_DEV_PASSWORD }}
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -86,7 +137,15 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm e2e:install
-      - run: pnpm exec playwright test tests/e2e/signup.spec.ts
+      - name: Assert E2E base URL is Development
+        env:
+          E2E_BASE_URL: ${{ secrets.E2E_BASE_URL }}
+        run: pnpm --filter @twiniti/landing exec tsx ../../scripts/e2e/assert-development-base-url.ts
+      - name: Wait for Development CRM health
+        env:
+          E2E_BASE_URL: ${{ secrets.E2E_BASE_URL }}
+        run: pnpm --filter @twiniti/landing exec tsx ../../scripts/e2e/wait-development-crm-health.ts
+      - run: pnpm exec playwright test tests/e2e/signup.spec.ts --retries=0
       - if: always()
         uses: actions/upload-artifact@v4
         with:

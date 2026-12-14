@@ -1,5 +1,9 @@
 # Application theme — revision 0.10.55.15
 
+Revision 0.10.55.24 adds scoped free AI Canvas components; see
+[AI Canvas integration](AI_CANVAS.md). The light-only application policy below
+also applies to these components and their portalled record previews.
+
 TWI-1080 application scope: TWI-1070 tokens, TWI-1073 authentication and
 onboarding, TWI-1074 signed-in shell. George explicitly excluded the landing
 page on 9 November 2026. Public pricing, marketing hero and email templates

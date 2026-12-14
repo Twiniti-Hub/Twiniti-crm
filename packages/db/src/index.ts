@@ -13,3 +13,4 @@ export * from "./email-tracking.js";
 export * from "./outbound-email.js";
 export * from "./received-email.js";
 export * from "./web-visitors.js";
+export * from "./mcp-oauth.js";

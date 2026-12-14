@@ -682,6 +682,50 @@ export const agentIdentities = pgTable("agent_identities", {
   nameIndex: uniqueIndex("agent_identities_org_name_idx").on(table.organizationId, table.name)
 }));
 
+export const mcpOauthGrants = pgTable("mcp_oauth_grants", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  organizationId: uuid("organization_id").notNull().references(() => organizations.id),
+  hexclaveSubject: varchar("hexclave_subject", { length: 255 }).notNull(),
+  clientId: text("client_id").notNull(),
+  clientName: text("client_name"),
+  redirectUris: jsonb("redirect_uris").notNull().default([]),
+  scopes: jsonb("scopes").notNull().default([]),
+  revokedAt: timestamp("revoked_at", { withTimezone: true }),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull()
+}, (table) => ({
+  orgSubjectIndex: index("mcp_oauth_grants_org_subject_idx").on(table.organizationId, table.hexclaveSubject)
+}));
+
+export const mcpOauthCodes = pgTable("mcp_oauth_codes", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  grantId: uuid("grant_id").notNull().references(() => mcpOauthGrants.id, { onDelete: "cascade" }),
+  codeHash: text("code_hash").notNull(),
+  codeChallenge: text("code_challenge").notNull(),
+  codeChallengeMethod: varchar("code_challenge_method", { length: 10 }).notNull().default("S256"),
+  redirectUri: text("redirect_uri").notNull(),
+  resource: text("resource").notNull(),
+  scopes: jsonb("scopes").notNull().default([]),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  consumedAt: timestamp("consumed_at", { withTimezone: true }),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull()
+}, (table) => ({
+  codeHashIndex: uniqueIndex("mcp_oauth_codes_hash_idx").on(table.codeHash)
+}));
+
+export const mcpOauthRefreshTokens = pgTable("mcp_oauth_refresh_tokens", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  grantId: uuid("grant_id").notNull().references(() => mcpOauthGrants.id, { onDelete: "cascade" }),
+  tokenHash: text("token_hash").notNull(),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  absoluteExpiresAt: timestamp("absolute_expires_at", { withTimezone: true }).notNull(),
+  rotatedFromId: uuid("rotated_from_id"),
+  revokedAt: timestamp("revoked_at", { withTimezone: true }),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull()
+}, (table) => ({
+  tokenHashIndex: uniqueIndex("mcp_oauth_refresh_tokens_hash_idx").on(table.tokenHash)
+}));
+
 export const workerInstructionVersions = pgTable("worker_instruction_versions", {
   id: uuid("id").defaultRandom().primaryKey(),
   organizationId: uuid("organization_id").notNull().references(() => organizations.id),

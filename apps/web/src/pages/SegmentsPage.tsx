@@ -1,3 +1,4 @@
+import { translateLabel as t, useLanguage } from "../lib/i18n";
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import { api } from "../lib/api";
 import { formatFilterAst } from "../lib/formatFilterAst";
@@ -75,6 +76,7 @@ function updateFirstLeaf(filterAst: unknown, leaf: FilterLeaf) {
 }
 
 export function SegmentsPage() {
+  useLanguage();
   const [segments, setSegments] = useState<Segment[]>([]);
   const [definitions, setDefinitions] = useState<PropertyDefinition[]>([]);
   const [counts, setCounts] = useState<Record<string, number>>({});
@@ -197,7 +199,7 @@ export function SegmentsPage() {
   }
 
   const fieldOptions = [
-    ...CORE_FIELDS,
+    ...CORE_FIELDS.map((field) => ({ ...field, label: t(field.label) })),
     ...definitions
       .filter((d) => !["email", "firstname", "lastname", "lifecyclestage"].includes(d.internalName))
       .map((d) => ({ value: `properties.${d.internalName}`, label: `${d.label} (${d.internalName})` }))
@@ -207,21 +209,17 @@ export function SegmentsPage() {
     <>
       <header className="topbar">
         <div>
-          <p className="eyebrow">Audiences</p>
-          <h1>Segments</h1>
+          <p className="eyebrow">{t("Audiences")}</p>
+          <h1>{t("Segments")}</h1>
         </div>
       </header>
       {error ? <div className="banner error">{error}</div> : null}
       {message ? <div className="banner info">{message}</div> : null}
       <form className="stack-form" onSubmit={onSubmit}>
-        <label>
-          Name
-          <input value={name} onChange={(e) => setName(e.target.value)} required />
+        <label>{t("Name")}<input value={name} onChange={(e) => setName(e.target.value)} required />
         </label>
         <div className="form-row">
-          <label>
-            Field
-            <select value={field} onChange={(e) => setField(e.target.value)}>
+          <label>{t("Field")}<select value={field} onChange={(e) => setField(e.target.value)}>
               {fieldOptions.map((opt) => (
                 <option key={opt.value} value={opt.value}>
                   {opt.label}
@@ -229,27 +227,21 @@ export function SegmentsPage() {
               ))}
             </select>
           </label>
-          <label>
-            Operator
-            <select value={op} onChange={(e) => setOp(e.target.value as typeof op)}>
-              <option value="eq">equals</option>
-              <option value="neq">not equals</option>
-              <option value="contains">contains</option>
+          <label>{t("Operator")}<select value={op} onChange={(e) => setOp(e.target.value as typeof op)}>
+              <option value="eq">{t("equals")}</option>
+              <option value="neq">{t("not equals")}</option>
+              <option value="contains">{t("contains")}</option>
             </select>
           </label>
-          <label>
-            Value
-            <input value={value} onChange={(e) => setValue(e.target.value)} required />
+          <label>{t("Value")}<input value={value} onChange={(e) => setValue(e.target.value)} required />
           </label>
         </div>
         <div className="row-actions">
           <button className="primary" type="submit" disabled={busy}>
-            {busy ? "Saving…" : editingId ? "Update segment" : "Create segment"}
+            {busy ? t("Saving…") : editingId ? t("Update segment") : t("Create segment")}
           </button>
           {editingId ? (
-            <button className="secondary" type="button" onClick={resetForm}>
-              Cancel edit
-            </button>
+            <button className="secondary" type="button" onClick={resetForm}>{t("Cancel edit")}</button>
           ) : null}
         </div>
       </form>
@@ -257,11 +249,11 @@ export function SegmentsPage() {
         <table>
           <thead>
             <tr>
-              <th>Name</th>
-              <th>Description</th>
-              <th>Filter</th>
-              <th>Contacts</th>
-              <th>Actions</th>
+              <th>{t("Name")}</th>
+              <th>{t("Description")}</th>
+              <th>{t("Filter")}</th>
+              <th>{t("Contacts")}</th>
+              <th>{t("Actions")}</th>
             </tr>
           </thead>
           <tbody>
@@ -272,15 +264,9 @@ export function SegmentsPage() {
                 <td>{formatFilterAst(segment.filterAst, propertyLabels)}</td>
                 <td>{counts[segment.id] ?? "…"}</td>
                 <td className="row-actions">
-                  <button className="secondary" type="button" onClick={() => onPreview(segment)}>
-                    Preview
-                  </button>
-                  <button className="secondary" type="button" onClick={() => startEdit(segment)}>
-                    Edit
-                  </button>
-                  <button className="secondary" type="button" onClick={() => onDelete(segment)}>
-                    Delete
-                  </button>
+                  <button className="secondary" type="button" onClick={() => onPreview(segment)}>{t("Preview")}</button>
+                  <button className="secondary" type="button" onClick={() => startEdit(segment)}>{t("Edit")}</button>
+                  <button className="secondary" type="button" onClick={() => onDelete(segment)}>{t("Delete")}</button>
                 </td>
               </tr>
             ))}
@@ -296,22 +282,20 @@ export function SegmentsPage() {
         <section className="stack-form">
           <header className="topbar">
             <div>
-              <p className="eyebrow">Membership preview</p>
+              <p className="eyebrow">{t("Membership preview")}</p>
               <h2>{previewSegment.name}</h2>
             </div>
-            <button className="secondary" type="button" onClick={() => setPreviewSegment(null)}>
-              Close
-            </button>
+            <button className="secondary" type="button" onClick={() => setPreviewSegment(null)}>{t("Close")}</button>
           </header>
           <p>{formatFilterAst(previewSegment.filterAst, propertyLabels)}</p>
-          <p>{counts[previewSegment.id] ?? 0} matching contacts (showing up to 25)</p>
+          <p>{counts[previewSegment.id] ?? 0}{" "}{t("matching contacts (showing up to 25)")}</p>
           <div className="table-wrap">
             <table>
               <thead>
                 <tr>
-                  <th>Email</th>
-                  <th>Name</th>
-                  <th>Lifecycle</th>
+                  <th>{t("Email")}</th>
+                  <th>{t("Name")}</th>
+                  <th>{t("Lifecycle")}</th>
                 </tr>
               </thead>
               <tbody>

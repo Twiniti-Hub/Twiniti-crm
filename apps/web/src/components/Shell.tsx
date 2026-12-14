@@ -1,3 +1,4 @@
+import { translateLabel as t, useLanguage } from "../lib/i18n";
 import { LicenseNotice } from "./LicenseNotice";
 import { useHexclaveApp, useUser } from "@hexclave/react";
 import { useEffect, useState } from "react";
@@ -6,6 +7,7 @@ import { authConfigured } from "../hexclave/client";
 import { api, setWorkspaceContextId } from "../lib/api";
 import type { Me } from "../lib/me";
 import { Brand } from "./Brand";
+import { LanguageSelector } from "./LanguageSelector";
 
 const navigationSections = [
   {
@@ -61,27 +63,28 @@ const personalNavigationSections = [
 ] as const;
 
 function kindLabel(kind: "company" | "personal" | null | undefined) {
-  if (kind === "personal") return "Personal";
-  if (kind === "company") return "Company";
+  if (kind === "personal") return t("Personal");
+  if (kind === "company") return t("Company");
   return null;
 }
 
 function WorkspaceContext({ me }: { me: Me | null }) {
+  useLanguage();
   if (!me) return null;
   const workspaces = me.workspaces ?? [];
   const region = me.regionCode ? me.regionCode.toUpperCase() : null;
-  const role = me.isSuperAdmin ? "Super Admin" : me.role === "admin" ? "Workspace Admin" : "Workspace member";
+  const role = t(me.isSuperAdmin ? "Super Admin" : me.role === "admin" ? "Workspace Admin" : "Workspace member");
   const kind = kindLabel(me.workspaceKind);
-  const label = me.organizationName ?? (me.isSuperAdmin ? "Global platform" : "Your workspace");
+  const label = me.organizationName ?? t(me.isSuperAdmin ? "Global platform" : "Your workspace");
   const detail = [kind, region, role].filter(Boolean).join(" · ");
   const className = "workspace-context";
 
   if (workspaces.length > 1) {
     return (
       <label className={`${className} workspace-switcher`}>
-        <span className="workspace-switcher-label">Workspace</span>
+        <span className="workspace-switcher-label">{t("Workspace")}</span>
         <select
-          aria-label="Active workspace"
+          aria-label={t("Active workspace")}
           value={me.organizationId ?? ""}
           onChange={(event) => {
             const nextId = event.target.value;
@@ -106,9 +109,10 @@ function WorkspaceContext({ me }: { me: Me | null }) {
 }
 
 function AccountFooter({ me }: { me: Me | null }) {
+  useLanguage();
   const app = useHexclaveApp();
   const user = useUser();
-  const label = user?.displayName ?? user?.primaryEmail ?? me?.email ?? "Signed in";
+  const label = user?.displayName ?? user?.primaryEmail ?? me?.email ?? t("Signed in");
 
   const signOut = async () => {
     await app.signOut({ redirectUrl: "/" });
@@ -122,14 +126,13 @@ function AccountFooter({ me }: { me: Me | null }) {
           {label}
         </span>
       </div>
-      <button className="sign-out" type="button" onClick={() => void signOut()}>
-        Sign out
-      </button>
+      <button className="sign-out" type="button" onClick={() => void signOut()}>{t("Sign out")}</button>
     </div>
   );
 }
 
 export function Shell() {
+  const language = useLanguage();
   const [me, setMe] = useState<Me | null>(null);
   const [meLoading, setMeLoading] = useState(authConfigured);
 
@@ -148,17 +151,17 @@ export function Shell() {
   const showCrmLinks = !meLoading && !workspaceRequired;
 
   return (
-    <main className="shell">
+    <main className="shell" lang={language}>
       <aside className="sidebar">
         <Brand />
         <WorkspaceContext me={me} />
-        <nav aria-label="Workspace navigation">
+        <nav aria-label={t("Workspace navigation")}>
           <details className="navigation-disclosure" open>
-            <summary>Menu</summary>
+            <summary>{t("Menu")}</summary>
             <div className="navigation-sections">
               {(showCrmLinks ? (me?.workspaceKind === "personal" ? personalNavigationSections : navigationSections) : []).map((section) => (
-                <section className="navigation-section" key={section.label} aria-label={section.label}>
-                  <p>{section.label}</p>
+                <section className="navigation-section" key={section.label} aria-label={t(section.label)}>
+                  <p>{t(section.label)}</p>
                   {section.links.map((link) => (
                     <NavLink
                       key={link.to}
@@ -166,17 +169,15 @@ export function Shell() {
                       end={"end" in link ? link.end : false}
                       className={({ isActive }) => (isActive ? "active" : undefined)}
                     >
-                      {link.label}
+                      {t(link.label)}
                     </NavLink>
                   ))}
                 </section>
               ))}
               {me?.isSuperAdmin ? (
-                <section className="navigation-section navigation-section-admin" aria-label="Platform administration">
-                  <p>Platform administration</p>
-                  <NavLink to="/super-admin" className={({ isActive }) => (isActive ? "active" : undefined)}>
-                    Super Admin
-                  </NavLink>
+                <section className="navigation-section navigation-section-admin" aria-label={t("Platform administration")}>
+                  <p>{t("Platform administration")}</p>
+                  <NavLink to="/super-admin" className={({ isActive }) => (isActive ? "active" : undefined)}>{t("Super Admin")}</NavLink>
                 </section>
               ) : null}
             </div>
@@ -187,13 +188,12 @@ export function Shell() {
             <AccountFooter me={me} />
           ) : (
             <>
-              <span className="status-dot" />
-              Bootstrap mode
-            </>
+              <span className="status-dot" />{t("Bootstrap mode")}</>
           )}
         </div>
       </aside>
       <section className="content">
+        <LanguageSelector />
         <LicenseNotice />
         {!authConfigured ? (
           <div className="banner warning" role="status">

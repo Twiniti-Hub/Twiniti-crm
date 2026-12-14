@@ -1,17 +1,48 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { assertOrganization, requireRole, resolveRequestActor, type AuthActor, type CrmRole } from "@twiniti/auth";
+import { shouldBlockWorkspaceForBilling } from "./auth-billing-gate.js";
 import type { AppEnv } from "@twiniti/config";
 import { beginOrganizationRlsTransaction, clearDbContext, type Db, type DbPool, writeAudit } from "@twiniti/db";
+
+type TenantConnection = {
+  commit: () => Promise<void>;
+  rollback: () => Promise<void>;
+  release: (error?: Error | boolean) => void;
+  finished?: boolean;
+};
 
 declare module "fastify" {
   interface FastifyRequest {
     actor?: AuthActor;
     tenantDb?: Db;
-    tenantConnection?: { commit: () => Promise<void>; rollback: () => Promise<void>; release: () => void };
+    tenantConnection?: TenantConnection;
   }
 }
 
-export function registerAuthHook(app: FastifyInstance, db: Db, env: AppEnv, pool: DbPool) {
+export async function finishTenantTransaction(request: FastifyRequest, outcome: "commit" | "rollback") {
+  const connection = request.tenantConnection;
+  if (!connection || connection.finished) return;
+  connection.finished = true;
+  try {
+    if (outcome === "commit") await connection.commit();
+    else await connection.rollback();
+  } finally {
+    connection.release();
+    request.tenantConnection = undefined;
+    request.tenantDb = undefined;
+    clearDbContext();
+  }
+}
+
+type ResolveRequestActor = typeof resolveRequestActor;
+
+export function registerAuthHook(
+  app: FastifyInstance,
+  db: Db,
+  env: AppEnv,
+  pool: DbPool,
+  resolveActor: ResolveRequestActor = resolveRequestActor
+) {
   app.addHook("preHandler", async (request, reply) => {
     const url = request.url.split("?")[0] ?? request.url;
     if (
@@ -28,23 +59,13 @@ export function registerAuthHook(app: FastifyInstance, db: Db, env: AppEnv, pool
       return;
     }
 
-    const actor = await resolveRequestActor(db, request, env);
+    const actor = await resolveActor(db, request, env);
     if (!actor) {
       await reply.code(401).send({ error: { code: "unauthorized", message: "Authentication required" } });
       return;
     }
     request.actor = actor;
-    const billingRoute = url === "/api/v1/me"
-      || url.startsWith("/api/v1/billing")
-      || url === "/api/v1/invitations/accept"
-      || /^\/api\/v1\/invitations\/[^/]+$/.test(url);
-    if (
-      actor.organizationId
-      && !actor.isSuperAdmin
-      && actor.billingStatus
-      && !["active", "trialing"].includes(actor.billingStatus)
-      && !billingRoute
-    ) {
+    if (shouldBlockWorkspaceForBilling(actor, url)) {
       await reply.code(402).send({
         error: {
           code: "billing_required",
@@ -59,24 +80,25 @@ export function registerAuthHook(app: FastifyInstance, db: Db, env: AppEnv, pool
         organizationId: actor.organizationId,
         hexclaveSubject: actor.hexclaveSubject
       });
+      request.tenantConnection = transaction;
+      if (request.raw.destroyed) {
+        await finishTenantTransaction(request, "rollback");
+        return reply.code(499).send({
+          error: { code: "client_closed_request", message: "Client closed request" }
+        });
+      }
       transaction.enter();
       request.tenantDb = transaction.db;
-      request.tenantConnection = transaction;
     }
   });
 
-  app.addHook("onResponse", async (request) => {
-    if (!request.tenantConnection) return;
-    await request.tenantConnection.commit();
-    request.tenantConnection.release();
-    clearDbContext();
+  app.addHook("onSend", async (request, _reply, payload) => {
+    await finishTenantTransaction(request, "commit");
+    return payload;
   });
 
   app.addHook("onError", async (request) => {
-    if (!request.tenantConnection) return;
-    await request.tenantConnection.rollback();
-    request.tenantConnection.release();
-    clearDbContext();
+    await finishTenantTransaction(request, "rollback");
   });
 }
 
@@ -90,7 +112,7 @@ export function requireActor(request: FastifyRequest): AuthActor {
 }
 
 export function requireUserRole(actor: AuthActor, role: CrmRole | "viewer" | "analyst" | "marketer" | "owner" | "admin" | "member") {
-  if (actor.type === "agent") {
+  if (actor.type === "agent" || actor.type === "delegated") {
     const error = new Error(`Agent credentials cannot satisfy user role ${role}; use scoped agent endpoints`) as Error & {
       statusCode: number;
     };
@@ -168,8 +190,11 @@ export function sendError(reply: FastifyReply, error: unknown) {
   const explicitCode = typeof error === "object" && error && "errorCode" in error
     ? String((error as { errorCode: string }).errorCode)
     : undefined;
+  const details = typeof error === "object" && error && "errorDetails" in error
+    ? (error as { errorDetails: Record<string, unknown> }).errorDetails
+    : undefined;
   const code = explicitCode ?? errorCodeForHttpStatus(httpStatus);
   return reply.code(httpStatus).send({
-    error: { code, message }
+    error: { code, message, ...(details ? { details } : {}) }
   });
 }

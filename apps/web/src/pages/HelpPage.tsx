@@ -1,3 +1,4 @@
+import { translateLabel as t, useLanguage } from "../lib/i18n";
 import { Link } from "react-router";
 
 const topics = [
@@ -70,17 +71,18 @@ const topics = [
 ] as const;
 
 export function HelpPage() {
+  useLanguage();
   return (
     <>
       <header className="topbar">
         <div>
-          <p className="eyebrow">Support</p>
-          <h1>Help</h1>
+          <p className="eyebrow">{t("Support")}</p>
+          <h1>{t("Help")}</h1>
         </div>
       </header>
 
       <section className="help-intro panel">
-        <h2>Make the most of Twiniti Loop</h2>
+        <h2>{t("Make the most of Twiniti Loop")}</h2>
         <p className="muted">
           Use these guides to manage your CRM data, build audiences, and run marketing
           operations. Sign in through the canonical Loop URL; choose a topic below to jump
@@ -89,8 +91,8 @@ export function HelpPage() {
       </section>
 
       <section className="help-note panel" aria-labelledby="help-email-heading">
-        <p className="eyebrow">Email with Resend</p>
-        <h2 id="help-email-heading">BCC tracking and campaign delivery</h2>
+        <p className="eyebrow">{t("Email with Resend")}</p>
+        <h2 id="help-email-heading">{t("BCC tracking and campaign delivery")}</h2>
         <p className="muted">
           Loop sends campaigns and logs personal BCC email through your organization&apos;s
           Resend domain. Company admins complete setup once; every member then copies their
@@ -98,15 +100,15 @@ export function HelpPage() {
         </p>
         <ol className="help-steps">
           <li>
-            <strong>Verify a domain in Resend</strong> and enable <strong>Receiving</strong>{" "}
+            <strong>{t("Verify a domain in Resend")}</strong> and enable <strong>{t("Receiving")}</strong>{" "}
             (publish the MX records Resend shows).
           </li>
           <li>
-            In <Link to="/settings">Settings → Email delivery</Link>, add the domain, API key,
-            and From address, then set it as the <strong>default</strong>.
+            In <Link to="/settings">{t("Settings → Email delivery")}</Link>, add the domain, API key,
+            and From address, then set it as the <strong>{t("default")}</strong>.
           </li>
           <li>
-            Copy the <strong>exact</strong> webhook URL from the domain table into Resend
+            Copy the <strong>{t("exact")}</strong> webhook URL from the domain table into Resend
             (include <code>?domain=…</code>). Subscribe to <code>email.received</code>.
             Do not use the Loop homepage URL.
           </li>
@@ -117,33 +119,33 @@ export function HelpPage() {
           </li>
           <li>
             Copy your personal BCC address under Settings → Email tracking. BCC it on a
-            real customer email, then open the contact — look for an <strong>Email</strong>{" "}
-            card with <strong>Open email</strong>, not an Imported marketing summary.
+            real customer email, then open the contact — look for an <strong>{t("Email")}</strong>{" "}
+            card with <strong>{t("Open email")}</strong>, not an Imported marketing summary.
           </li>
         </ol>
         <p className="muted">
-          Review health under <Link to="/deliverability">Deliverability</Link>. Imported
+          Review health under <Link to="/deliverability">{t("Deliverability")}</Link>. Imported
           HubSpot marketing cards are historical stats only; they are not openable BCC
           messages.
         </p>
       </section>
 
-      <section className="help-grid" aria-label="Help topics">
+      <section className="help-grid" aria-label={t("Help topics")}>
         {topics.map((topic) => (
           <article className="help-card" key={topic.title}>
             <div>
-              <h3>{topic.title}</h3>
+              <h3>{t(topic.title)}</h3>
               <p>{topic.description}</p>
             </div>
             <Link className="quiet" to={topic.to}>
-              {topic.action} →
+              {t(topic.action)} →
             </Link>
           </article>
         ))}
       </section>
 
       <section className="help-note panel">
-        <p className="eyebrow">Good to know</p>
+        <p className="eyebrow">{t("Good to know")}</p>
         <p className="muted">
           Imports run in the background, campaign sending is approval-gated, and workspace
           data belongs to the company selected for the current session. New workspaces choose

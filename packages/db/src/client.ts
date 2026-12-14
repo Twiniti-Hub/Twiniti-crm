@@ -10,13 +10,28 @@ export type DbPool = Pool;
 const cached = new Map<string, { pool: Pool; db: Db }>();
 const requestDb = new AsyncLocalStorage<Db>();
 
+const poolOptions = (connectionString: string) => ({
+  connectionString,
+  max: 10,
+  connectionTimeoutMillis: 10_000
+});
+
+function attachPoolErrorLogging(pool: Pool) {
+  pool.on("error", (error: Error) => {
+    console.error(`[db] pool error: ${error.message}`);
+  });
+}
+
 export function createDb(connectionString: string): Db {
-  const pool = new Pool({ connectionString, max: 10 });
+  const pool = new Pool(poolOptions(connectionString));
+  attachPoolErrorLogging(pool);
   return drizzle(pool, { schema });
 }
 
 export function createPool(connectionString: string): Pool {
-  return new Pool({ connectionString, max: 10 });
+  const pool = new Pool(poolOptions(connectionString));
+  attachPoolErrorLogging(pool);
+  return pool;
 }
 
 export function getPool(connectionString = process.env.DATABASE_URL): Pool {
@@ -69,6 +84,14 @@ export async function beginOrganizationRlsTransaction(
   context: { organizationId: string; hexclaveSubject: string }
 ) {
   const connection = await pool.connect();
+  const onConnectionError = (error: Error) => {
+    console.error(`[db] organization RLS connection error: ${error.message}`);
+  };
+  connection.on("error", onConnectionError);
+  const releaseConnection = (error?: Error | boolean) => {
+    connection.removeListener("error", onConnectionError);
+    connection.release(error);
+  };
   try {
     await connection.query("BEGIN");
     await connection.query("SET LOCAL ROLE twiniti_app");
@@ -80,10 +103,10 @@ export async function beginOrganizationRlsTransaction(
       enter: () => requestDb.enterWith(transactionDb),
       commit: async () => { await connection.query("COMMIT"); },
       rollback: async () => { await connection.query("ROLLBACK"); },
-      release: () => connection.release()
+      release: releaseConnection
     };
   } catch (error) {
-    connection.release();
+    releaseConnection(error instanceof Error ? error : true);
     throw error;
   }
 }

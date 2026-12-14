@@ -10,6 +10,9 @@ import { assertProductionApiConfiguration, hasHexclaveServerConfiguration, loadE
 import { ensureBootstrapOrg, getDb, getPool, scopedDb } from "@twiniti/db";
 import { registerAuthHook, requireActor, requireSuperAdmin } from "./auth-hook.js";
 import { registerMcpRoutes } from "./mcp.js";
+import { registerMcpGatewayInternalRoutes } from "./routes/mcp-gateway-internal.js";
+import { registerMcpOauthConsentRoutes } from "./routes/mcp-oauth-consent.js";
+import { registerMcpOauthInternalRoutes } from "./routes/mcp-oauth-internal.js";
 import { registerBillingRoutes } from "./routes/billing.js";
 import { registerBoardRoutes } from "./routes/boards.js";
 import { registerCrmRoutes } from "./routes/crm.js";
@@ -23,7 +26,16 @@ import { registerResendWebhookRoutes } from "./routes/resend-webhook.js";
 import { registerWebVisitorRoutes } from "./routes/web-visitors.js";
 import { registerContactSyncRoutes } from "./routes/contact-sync.js";
 import { resolvePublicFormCorsOptions } from "./public-form-cors.js";
+import { isGuestSpaDocumentPath, isHandlerDocumentPath } from "./spa-document-paths.js";
 import { safeRequestSerializers } from "./web-visitor-security.js";
+
+const SESSION_COOKIE_PREFIX =
+  /(?:^|;\s*)(?:__Host-)?(?:hexclave-refresh-|stack-refresh-)[^=]*=/;
+
+function hasAuthSessionCookie(cookieHeader: string | undefined) {
+  if (!cookieHeader) return false;
+  return SESSION_COOKIE_PREFIX.test(cookieHeader);
+}
 
 const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../..");
 loadDotenv({ path: path.join(rootDir, ".env") });
@@ -62,6 +74,8 @@ await app.register(rawBody, {
 });
 
 registerAuthHook(app, db, env, pool);
+registerMcpGatewayInternalRoutes(app, db, env);
+registerMcpOauthInternalRoutes(app, db, env, pool);
 
 app.get("/health", async () => ({
   status: "ok",
@@ -93,6 +107,7 @@ registerWebsiteContactRoutes(app, env);
 registerResendWebhookRoutes(app, db, env);
 await registerWebVisitorRoutes(app, db, env.WV_CREDENTIAL_ENCRYPTION_KEY || env.RESEND_CREDENTIAL_ENCRYPTION_KEY);
 await registerContactSyncRoutes(app, db, env);
+registerMcpOauthConsentRoutes(app, db, env);
 await registerMcpRoutes(app, db, env, pool);
 
 app.get("/docs", async (_, reply) => reply.redirect("/documentation"));
@@ -107,7 +122,15 @@ await app.register(fastifyStatic, {
 
 app.setNotFoundHandler((request, reply) => {
   const url = request.url.split("?")[0] ?? request.url;
-  if (request.method === "GET" && !url.startsWith("/api/") && !url.startsWith("/documentation") && url !== "/mcp") {
+  const isDocumentPath = !url.startsWith("/api/") && !url.startsWith("/documentation") && url !== "/mcp";
+  const allowSpa = isDocumentPath
+    && (hasAuthSessionCookie(request.headers.cookie)
+      || isGuestSpaDocumentPath(url)
+      || isHandlerDocumentPath(url));
+  if (allowSpa && (request.method === "GET" || request.method === "HEAD")) {
+    if (request.method === "HEAD") {
+      return reply.code(200).type("text/html; charset=utf-8").send();
+    }
     return reply.sendFile("index.html");
   }
   return reply.code(404).send({

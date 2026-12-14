@@ -1,8 +1,12 @@
+import { translateLabel as t, useLanguage } from "../lib/i18n";
 import { FormEvent, useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import { BoardSearchBar, KanbanBoard } from "../components/KanbanBoard";
 import { BoardViewToolbar } from "../components/BoardViewToolbar";
 import { api } from "../lib/api";
+import { CanvasSurface } from "../components/CanvasSurface";
+import { SearchField } from "../components/aicanvas/andromeda/components/SearchField";
+import { CrmRecordTable } from "../components/CrmRecordTable";
 import type { Me } from "../lib/me";
 
 type Company = {
@@ -23,6 +27,7 @@ type CompaniesMeta = {
 const PAGE_SIZE_OPTIONS = [25, 50, 100] as const;
 
 export function CompaniesPage() {
+  useLanguage();
   const [searchParams] = useSearchParams();
   const isListView = searchParams.get("view") === "list";
   const createDialogRef = useRef<HTMLDialogElement>(null);
@@ -43,16 +48,22 @@ export function CompaniesPage() {
   const [boardRefreshKey, setBoardRefreshKey] = useState(0);
   const [boardViewId, setBoardViewId] = useState<string | null>(null);
   const [canManageShared, setCanManageShared] = useState(false);
-  const [listLoading, setListLoading] = useState(false);
+  const [listLoading, setListLoading] = useState(isListView);
+  const [listError, setListError] = useState<string | null>(null);
+
+  const listRequest = useRef(0);
 
   async function load(nextPage = page, nextPageSize = pageSize, nextQuery = searchQuery) {
     if (!isListView) return;
+    const requestId = ++listRequest.current;
     const params = new URLSearchParams({
       limit: String(nextPageSize),
       page: String(nextPage)
     });
     if (nextQuery.trim()) params.set("query", nextQuery.trim());
     const res = await api(`/api/v1/companies?${params.toString()}`);
+    if (requestId !== listRequest.current) return;
+    setListError(null);
     setCompanies((res.data ?? []) as Company[]);
     setMeta((res.meta ?? null) as CompaniesMeta | null);
   }
@@ -61,15 +72,22 @@ export function CompaniesPage() {
     if (!isListView) return;
     let cancelled = false;
     setListLoading(true);
+    setError(null);
+    setListError(null);
     load()
       .catch((err) => {
-        if (!cancelled) setError(err instanceof Error ? err.message : "Failed to load companies");
+        if (!cancelled) {
+          const message = err instanceof Error ? err.message : "Failed to load companies";
+          setError(message);
+          setListError(message);
+        }
       })
       .finally(() => {
         if (!cancelled) setListLoading(false);
       });
     return () => {
       cancelled = true;
+      listRequest.current += 1;
     };
   }, [page, pageSize, searchQuery, isListView]);
 
@@ -115,26 +133,18 @@ export function CompaniesPage() {
       <header className="topbar topbar-wrap">
         <div>
           <p className="eyebrow">CRM</p>
-          <h1>Companies</h1>
+          <h1>{t("Companies")}</h1>
           <p className="muted page-intro">
             Kanban tracks relationship stage. Use List for dense browsing of name, domain, and industry.
           </p>
         </div>
         <div className="topbar-actions">
-          <div className="view-toggle" role="group" aria-label="Companies view">
-            <Link className={`secondary${!isListView ? " is-active" : ""}`} to="/companies">
-              Kanban
-            </Link>
-            <Link className={`secondary${isListView ? " is-active" : ""}`} to="/companies?view=list">
-              List
-            </Link>
+          <div className="view-toggle" role="group" aria-label={t("Companies view")}>
+            <Link className={`secondary${!isListView ? " is-active" : ""}`} to="/companies">{t("Kanban")}</Link>
+            <Link className={`secondary${isListView ? " is-active" : ""}`} to="/companies?view=list">{t("List")}</Link>
           </div>
-          <button className="primary" type="button" onClick={() => createDialogRef.current?.showModal()}>
-            New company
-          </button>
-          <Link className="secondary" to="/import">
-            CSV import
-          </Link>
+          <button className="primary" type="button" onClick={() => createDialogRef.current?.showModal()}>{t("New company")}</button>
+          <Link className="secondary" to="/import">{t("CSV import")}</Link>
         </div>
       </header>
       {error ? <div className="banner error">{error}</div> : null}
@@ -143,40 +153,30 @@ export function CompaniesPage() {
         <form className="stack-form dialog-form" onSubmit={onCreate}>
           <div className="panel-heading">
             <div>
-              <p className="eyebrow">Create</p>
-              <h3>New company</h3>
+              <p className="eyebrow">{t("Create")}</p>
+              <h3>{t("New company")}</h3>
             </div>
-            <button className="secondary" type="button" onClick={() => createDialogRef.current?.close()}>
-              Close
-            </button>
+            <button className="secondary" type="button" onClick={() => createDialogRef.current?.close()}>{t("Close")}</button>
           </div>
           <div className="form-row">
-            <label>
-              Name
-              <input value={name} onChange={(e) => setName(e.target.value)} required />
+            <label>{t("Name")}<input value={name} onChange={(e) => setName(e.target.value)} required />
             </label>
-            <label>
-              Domain
-              <input value={domain} onChange={(e) => setDomain(e.target.value)} placeholder="example.com" />
+            <label>{t("Domain")}<input value={domain} onChange={(e) => setDomain(e.target.value)} placeholder="example.com" />
             </label>
-            <label>
-              Industry
-              <input value={industry} onChange={(e) => setIndustry(e.target.value)} />
+            <label>{t("Industry")}<input value={industry} onChange={(e) => setIndustry(e.target.value)} />
             </label>
-            <label>
-              Lifecycle stage
-              <select value={lifecycleStage} onChange={(e) => setLifecycleStage(e.target.value)}>
-                <option value="prospect">Prospect</option>
-                <option value="qualified">Qualified</option>
-                <option value="customer">Customer</option>
-                <option value="partner">Partner</option>
-                <option value="former_customer">Former Customer</option>
-                <option value="">Unassigned</option>
+            <label>{t("Lifecycle stage")}<select value={lifecycleStage} onChange={(e) => setLifecycleStage(e.target.value)}>
+                <option value="prospect">{t("Prospect")}</option>
+                <option value="qualified">{t("Qualified")}</option>
+                <option value="customer">{t("Customer")}</option>
+                <option value="partner">{t("Partner")}</option>
+                <option value="former_customer">{t("Former Customer")}</option>
+                <option value="">{t("Unassigned")}</option>
               </select>
             </label>
           </div>
           <button className="primary" type="submit" disabled={busy}>
-            {busy ? "Creating…" : "Create company"}
+            {busy ? t("Creating…") : t("Create company")}
           </button>
         </form>
       </dialog>
@@ -209,26 +209,19 @@ export function CompaniesPage() {
         </>
       ) : (
         <div className="table-wrap">
-          {listLoading ? <div className="banner info">Loading companies…</div> : null}
-          <div className="topbar">
-            <label style={{ flex: 1 }}>
-              Filter by company name
-              <input
-                value={searchInput}
-                onChange={(e) => setSearchInput(e.target.value)}
-                onKeyDown={(e) => {
+          {listLoading ? <div className="banner info">{t("Loading companies…")}</div> : null}
+          <div className="topbar topbar-wrap">
+            <label style={{ flex: 1, minWidth: 0 }}>{t("Filter by company name")}<div onKeyDown={(e) => {
                   if (e.key === "Enter") {
                     e.preventDefault();
                     setPage(1);
                     setSearchQuery(searchInput.trim());
                   }
-                }}
-                placeholder="Search by company name or domain"
-              />
-            </label>
-            <div className="muted">
-              Showing {companies.length ? `${(page - 1) * pageSize + 1}-${(page - 1) * pageSize + companies.length}` : "0"} of {meta?.total ?? companies.length} companies
+                }}>
+              <CanvasSurface><SearchField value={searchInput} onValueChange={setSearchInput} shortcut={null} ariaLabel={t("Search by company name or domain")} placeholder={t("Search by company name or domain")} /></CanvasSurface>
             </div>
+            </label>
+            <div className="muted">{t("Showing")}{" "}{companies.length ? `${(page - 1) * pageSize + 1}-${(page - 1) * pageSize + companies.length}` : "0"}{" "}{t("of")}{" "}{meta?.total ?? companies.length}{" "}{t("companies")}</div>
             <button
               className="secondary"
               type="button"
@@ -236,12 +229,8 @@ export function CompaniesPage() {
                 setPage(1);
                 setSearchQuery(searchInput.trim());
               }}
-            >
-              Apply filter
-            </button>
-            <label>
-              Per page
-              <select
+            >{t("Apply filter")}</button>
+            <label>{t("Per page")}<select
                 value={pageSize}
                 onChange={(e) => {
                   const nextSize = Number(e.target.value) as (typeof PAGE_SIZE_OPTIONS)[number];
@@ -265,52 +254,24 @@ export function CompaniesPage() {
                 setSearchQuery("");
                 setPage(1);
               }}
-            >
-              Clear
-            </button>
+            >{t("Clear")}</button>
           </div>
-          <table>
-            <thead>
-              <tr>
-                <th>Name</th>
-                <th>Domain</th>
-                <th>Industry</th>
-                <th>Lifecycle</th>
-              </tr>
-            </thead>
-            <tbody>
-              {companies.map((company) => (
-                <tr key={company.id}>
-                  <td>
-                    <Link to={`/companies/${company.id}`}>{company.name}</Link>
-                  </td>
-                  <td>{company.domain ?? "—"}</td>
-                  <td>{company.industry ?? "—"}</td>
-                  <td>{company.lifecycleStage ?? "—"}</td>
-                </tr>
-              ))}
-              {!companies.length ? (
-                <tr>
-                  <td colSpan={4}>No companies yet.</td>
-                </tr>
-              ) : null}
-            </tbody>
-          </table>
+          <CrmRecordTable key={`${page}-${pageSize}-${searchQuery}`} loading={listLoading} error={listError}
+            columns={[{ key: "name", label: t("Name") }, { key: "domain", label: t("Domain") }, { key: "industry", label: t("Industry") }, { key: "lifecycle", label: t("Lifecycle") }]}
+            rows={companies.map((company) => ({ id: company.id, href: `/companies/${company.id}`, title: company.name, name: company.name, domain: company.domain ?? "—", industry: company.industry ?? "—", lifecycle: company.lifecycleStage ?? "—" }))}
+            emptyTitle={searchQuery ? t("No matching companies") : t("No companies yet")}
+            emptyDescription={searchQuery ? `No companies match "${searchQuery}". Try another search or clear the filter.` : "Create a company or import a CSV file to get started."}
+          />
           <div className="topbar">
-            <button className="secondary" type="button" disabled={page <= 1} onClick={() => setPage((current) => Math.max(1, current - 1))}>
-              Previous
-            </button>
-            <div className="muted">
-              Page {meta?.page ?? page} of {meta?.pageCount ?? 1}
+            <button className="secondary" type="button" disabled={page <= 1} onClick={() => setPage((current) => Math.max(1, current - 1))}>{t("Previous")}</button>
+            <div className="muted">{t("Page")}{" "}{meta?.page ?? page}{" "}{t("of")}{" "}{meta?.pageCount ?? 1}
             </div>
             <button
               className="secondary"
               type="button"
               disabled={meta ? page >= meta.pageCount : companies.length < pageSize}
               onClick={() => setPage((current) => current + 1)}
-            >
-              Next
-            </button>
+            >{t("Next")}</button>
           </div>
         </div>
       )}

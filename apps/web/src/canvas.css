@@ -1,0 +1,38 @@
+/* Utilities only: deliberately omit Tailwind preflight. Scan only vendored UI. */
+@layer theme, canvas-base, utilities;
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities) source(none);
+@source "./components/aicanvas";
+
+/* Scoped browser defaults needed by the utility components, not a global reset. */
+@layer canvas-base {
+  .canvas-ui :where(*, *::before, *::after) { border-width: 0; border-style: solid; }
+  .canvas-ui :where(button) { font: inherit; background-color: transparent; padding: 0; }
+}
+
+.canvas-ui { min-width: 0; }
+.canvas-ui *, .canvas-ui *::before, .canvas-ui *::after { box-sizing: border-box; }
+.canvas-metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; margin-bottom: 24px; }
+.canvas-report { padding: clamp(12px, 3vw, 24px); border: 1px solid var(--loop-border, #e5e5e5); border-radius: 16px; }
+.canvas-report .topbar { gap: 16px; flex-wrap: wrap; }
+.canvas-report h2 { margin: 0; font-size: 20px; }
+.canvas-ui .canvas-record-fields { display: grid; gap: 16px; }
+.canvas-record-fields dt { font-weight: 600; }
+.canvas-record-fields dd { margin: 4px 0 0; overflow-wrap: anywhere; }
+.canvas-ui .canvas-list { min-width: 0; }
+.canvas-ui .canvas-list [role="cell"] { overflow-wrap: anywhere; }
+.canvas-ui .canvas-list button, .canvas-ui .canvas-list a { white-space: normal; }
+.canvas-ui [data-slot="drawer-body"] { overflow-wrap: anywhere; }
+.canvas-ui [role="progressbar"] { width: 100%; }
+.canvas-ui [role="progressbar"] > div { flex: 1; min-width: 0; }
+.canvas-ui [role="progressbar"] > div > div { width: 100% !important; }
+.canvas-ui .adp-trigger { max-width: 100%; }
+.canvas-ui .adp-root { z-index: 20; }
+.canvas-ui button:focus-visible, .canvas-ui a:focus-visible, .canvas-ui [tabindex]:focus-visible { outline: 2px solid #945600; outline-offset: 3px; }
+.canvas-ui :has(> input):focus-within { outline: 2px solid #945600; outline-offset: 3px; }
+.canvas-chart-table { margin-top: 16px; }
+.canvas-chart-table > div { max-height: 240px; overflow: auto; }
+@media (max-width: 800px) { .canvas-metrics { grid-template-columns: 1fr; } }
+@media (prefers-reduced-motion: reduce) {
+  .canvas-ui *, .canvas-ui *::before, .canvas-ui *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+}

@@ -10,10 +10,12 @@ import { BillingPage } from "../pages/BillingPage";
 import { LandingPage } from "../pages/LandingPage";
 import { OnboardingPage } from "../pages/OnboardingPage";
 import { ForgotPasswordPage } from "../pages/ForgotPasswordPage";
+import { NotFoundPage } from "../pages/NotFoundPage";
+import { PricingPage } from "../pages/PricingPage";
 import { SignInPage } from "../pages/SignInPage";
 import { SignUpPage } from "../pages/SignUpPage";
 import { VerifyEmailPage } from "../pages/VerifyEmailPage";
-import { authFlowStage } from "../lib/authFlow";
+import { authFlowStage, billingGateRedirectPath, isBillingWorkspaceUnlocked } from "../lib/authFlow";
 import { CrmRoutes } from "./CrmRoutes";
 
 /** Guests see landing + auth pages; signed-in users get setup gates or CRM shell. */
@@ -125,11 +127,7 @@ export function AuthGate() {
 
     // While locked on billing, poll /me so Stripe webhook activation unlocks
     // the CRM without requiring a manual full-page reload.
-    const billingLocked = Boolean(
-      meRef.current?.billingStatus
-      && !meRef.current.isSuperAdmin
-      && !["active", "trialing"].includes(meRef.current.billingStatus)
-    );
+    const billingLocked = !isBillingWorkspaceUnlocked(meRef.current);
     const pollId = billingLocked || location.pathname.startsWith("/billing")
       ? window.setInterval(() => {
           if (cancelled) return;
@@ -157,10 +155,11 @@ export function AuthGate() {
         <Route path="/" element={<LandingPage />} />
         <Route path="sign-in" element={<SignInPage />} />
         <Route path="sign-up" element={<SignUpPage />} />
+        <Route path="pricing" element={<PricingPage />} />
         <Route path="forgot-password" element={<ForgotPasswordPage />} />
         <Route path="accept-invite" element={<AcceptInvitePage />} />
         <Route path="handler/*" element={<HexclaveHandler fullPage />} />
-        <Route path="*" element={<Navigate to="/" replace />} />
+        <Route path="*" element={<NotFoundPage />} />
       </Routes>
     );
   }
@@ -207,12 +206,13 @@ export function AuthGate() {
     );
   }
 
-  if (me?.billingStatus && !me.isSuperAdmin && !["active", "trialing"].includes(me.billingStatus)) {
+  const billingRedirect = billingGateRedirectPath(me, location.pathname);
+  if (billingRedirect) {
     return (
       <Routes>
         <Route path="billing" element={<BillingPage />} />
         <Route path="accept-invite" element={<AcceptInvitePage />} />
-        <Route path="*" element={<Navigate to="/billing" replace />} />
+        <Route path="*" element={<Navigate to={billingRedirect} replace />} />
       </Routes>
     );
   }

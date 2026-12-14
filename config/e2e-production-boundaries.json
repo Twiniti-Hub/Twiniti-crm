@@ -1,0 +1,23 @@
+{
+  "hexclaveProductionProjectId": "bba8d98e",
+  "hexclaveDevelopmentProjectIds": [
+    "5785fd80-fe83-4eee-975f-41fdc8780a7d"
+  ],
+  "productionDeniedHostnames": [
+    "loop.twiniti.ai",
+    "loop-mcp.twiniti.ai",
+    "twiniti-crm-prod-us.onrender.com",
+    "twiniti-crm-prod-landing.onrender.com",
+    "twiniti-crm-eu.onrender.com",
+    "twiniti-crm-uk.onrender.com"
+  ],
+  "developmentAllowedHostnames": [
+    "loop-dev.twiniti.ai",
+    "twiniti-crm-dev-us.onrender.com",
+    "twiniti-crm-dev-eu.onrender.com",
+    "twiniti-crm-dev-uk.onrender.com",
+    "twiniti-crm-dev-landing.onrender.com",
+    "localhost",
+    "127.0.0.1"
+  ]
+}

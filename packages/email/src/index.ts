@@ -14,7 +14,7 @@ const sendEmailInputSchema = z.object({
   bcc: emailListSchema.optional(),
   cc: emailListSchema.optional(),
   replyTo: emailListSchema.optional(),
-  headers: z.record(z.string()).optional(),
+  headers: z.record(z.string(), z.string()).optional(),
   idempotencyKey: z.string().min(1).optional()
 });
 

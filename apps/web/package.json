@@ -11,21 +11,29 @@
     "@twiniti/contracts": "workspace:*",
     "@twiniti/ui": "workspace:*",
     "@vitejs/plugin-react": "^5.2.0",
+    "class-variance-authority": "^0.7.1",
+    "clsx": "^2.1.1",
+    "framer-motion": "^12.43.0",
     "react": "^19.2.8",
     "react-dom": "^19.2.8",
-    "react-router": "^8.3.0",
+    "react-router": "^8.5.1",
+    "recharts": "^3.11.3",
+    "tailwind-merge": "^3.7.3",
     "vite": "^7.3.7"
   },
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "test": "tsx --test src/lib/billingCheckout.test.ts src/lib/authFlow.test.ts src/lib/csv.test.ts src/lib/board.test.ts src/lib/formatFilterAst.test.ts src/lib/resendWebhookUrl.test.ts src/lib/postAuthNavigation.test.ts",
+    "test": "tsx --test src/lib/billingCheckout.test.ts src/lib/authFlow.test.ts src/lib/csv.test.ts src/lib/board.test.ts src/lib/formatFilterAst.test.ts src/lib/resendWebhookUrl.test.ts src/lib/postAuthNavigation.test.ts src/lib/hexclaveRoutes.test.ts src/lib/hexclaveShellMount.test.ts src/lib/pageMeta.test.tsx src/lib/oauthConsentRegionalApi.test.ts src/components/authPublicRoutes.render.test.tsx src/components/AuthGate.billing.test.tsx",
     "typecheck": "tsc --noEmit",
     "lint": "tsc --noEmit"
   },
   "devDependencies": {
+    "@tailwindcss/vite": "^4.3.5",
     "@types/react": "^19.2.18",
     "@types/react-dom": "^19.2.4",
+    "happy-dom": "^21.0.4",
+    "tailwindcss": "^4.3.5",
     "tsx": "^4.19.4",
     "typescript": "^5.8.3"
   }

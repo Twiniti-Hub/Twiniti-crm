@@ -9,7 +9,7 @@
     "build": "tsc --noEmit",
     "typecheck": "tsc --noEmit",
     "lint": "tsc --noEmit",
-    "test": "tsx --test src/pollingConfig.test.ts src/license-jobs.test.ts"
+    "test": "tsx --test src/pollingConfig.test.ts src/license-jobs.test.ts src/billing-resync-sweep.test.ts src/billing-resync-sweep.extra.test.ts src/billing-resync-schedule.test.ts src/worker-entitlement.test.ts"
   },
   "dependencies": {
     "@twiniti/contracts": "workspace:*",
@@ -17,6 +17,7 @@
     "@twiniti/db": "workspace:*",
     "@twiniti/email": "workspace:*",
     "@twiniti/license-api": "workspace:*",
+    "stripe": "^22.4.0",
     "dotenv": "^16.5.0",
     "drizzle-orm": "^0.45.2"
   },

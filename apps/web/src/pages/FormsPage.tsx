@@ -1,3 +1,4 @@
+import { translateLabel as t, useLanguage } from "../lib/i18n";
 import { FormEvent, useEffect, useState } from "react";
 import { api } from "../lib/api";
 
@@ -23,6 +24,7 @@ const CORE_ALWAYS = [
 ];
 
 export function FormsPage() {
+  useLanguage();
   const [forms, setForms] = useState<FormRow[]>([]);
   const [definitions, setDefinitions] = useState<PropertyDefinition[]>([]);
   const [selectedProps, setSelectedProps] = useState<string[]>([]);
@@ -89,20 +91,16 @@ export function FormsPage() {
     <>
       <header className="topbar">
         <div>
-          <p className="eyebrow">Capture</p>
-          <h1>Forms</h1>
+          <p className="eyebrow">{t("Capture")}</p>
+          <h1>{t("Forms")}</h1>
         </div>
       </header>
       {error ? <div className="banner error">{error}</div> : null}
       <form className="stack-form" onSubmit={onCreate}>
         <div className="form-row">
-          <label>
-            Name
-            <input value={name} onChange={(e) => setName(e.target.value)} required />
+          <label>{t("Name")}<input value={name} onChange={(e) => setName(e.target.value)} required />
           </label>
-          <label>
-            Slug
-            <input
+          <label>{t("Slug")}<input
               value={slug}
               onChange={(e) => setSlug(e.target.value)}
               pattern="^[a-z0-9]+(?:-[a-z0-9]+)*$"
@@ -112,7 +110,7 @@ export function FormsPage() {
           </label>
         </div>
         <fieldset>
-          <legend className="eyebrow">Fields from property definitions</legend>
+          <legend className="eyebrow">{t("Fields from property definitions")}</legend>
           <p className="muted">Email is always included. Select additional HubSpot-mapped properties.</p>
           <div className="form-property-grid">
             {definitions.map((def) => (
@@ -124,9 +122,7 @@ export function FormsPage() {
                     type="checkbox"
                     checked={selectedProps.includes(def.internalName)}
                     onChange={() => toggleProp(def.internalName)}
-                  />
-                  Include field
-                </span>
+                  />{t("Include field")}</span>
               </label>
             ))}
             {!definitions.length ? (
@@ -135,16 +131,16 @@ export function FormsPage() {
           </div>
         </fieldset>
         <button className="primary" type="submit" disabled={busy}>
-          {busy ? "Creating…" : "Create form"}
+          {busy ? t("Creating…") : t("Create form")}
         </button>
       </form>
       <div className="table-wrap">
         <table>
           <thead>
             <tr>
-              <th>Name</th>
-              <th>Slug</th>
-              <th>Published</th>
+              <th>{t("Name")}</th>
+              <th>{t("Slug")}</th>
+              <th>{t("Published")}</th>
             </tr>
           </thead>
           <tbody>
@@ -154,7 +150,7 @@ export function FormsPage() {
                 <td>
                   <code>{form.slug}</code>
                 </td>
-                <td>{form.published ? "Yes" : "No"}</td>
+                <td>{form.published ? t("Yes") : t("No")}</td>
               </tr>
             ))}
             {!forms.length ? (
