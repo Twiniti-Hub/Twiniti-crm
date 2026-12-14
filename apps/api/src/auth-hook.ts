@@ -4,11 +4,33 @@ import { shouldBlockWorkspaceForBilling } from "./auth-billing-gate.js";
 import type { AppEnv } from "@twiniti/config";
 import { beginOrganizationRlsTransaction, clearDbContext, type Db, type DbPool, writeAudit } from "@twiniti/db";
 
+type TenantConnection = {
+  commit: () => Promise<void>;
+  rollback: () => Promise<void>;
+  release: (error?: Error | boolean) => void;
+  finished?: boolean;
+};
+
 declare module "fastify" {
   interface FastifyRequest {
     actor?: AuthActor;
     tenantDb?: Db;
-    tenantConnection?: { commit: () => Promise<void>; rollback: () => Promise<void>; release: () => void };
+    tenantConnection?: TenantConnection;
+  }
+}
+
+export async function finishTenantTransaction(request: FastifyRequest, outcome: "commit" | "rollback") {
+  const connection = request.tenantConnection;
+  if (!connection || connection.finished) return;
+  connection.finished = true;
+  try {
+    if (outcome === "commit") await connection.commit();
+    else await connection.rollback();
+  } finally {
+    connection.release();
+    request.tenantConnection = undefined;
+    request.tenantDb = undefined;
+    clearDbContext();
   }
 }
 
@@ -50,24 +72,23 @@ export function registerAuthHook(app: FastifyInstance, db: Db, env: AppEnv, pool
         organizationId: actor.organizationId,
         hexclaveSubject: actor.hexclaveSubject
       });
+      request.tenantConnection = transaction;
+      if (request.raw.destroyed) {
+        await finishTenantTransaction(request, "rollback");
+        return;
+      }
       transaction.enter();
       request.tenantDb = transaction.db;
-      request.tenantConnection = transaction;
     }
   });
 
-  app.addHook("onResponse", async (request) => {
-    if (!request.tenantConnection) return;
-    await request.tenantConnection.commit();
-    request.tenantConnection.release();
-    clearDbContext();
+  app.addHook("onSend", async (request, _reply, payload) => {
+    await finishTenantTransaction(request, "commit");
+    return payload;
   });
 
   app.addHook("onError", async (request) => {
-    if (!request.tenantConnection) return;
-    await request.tenantConnection.rollback();
-    request.tenantConnection.release();
-    clearDbContext();
+    await finishTenantTransaction(request, "rollback");
   });
 }
 
