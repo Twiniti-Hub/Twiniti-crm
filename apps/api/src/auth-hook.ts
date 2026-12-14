@@ -34,7 +34,15 @@ export async function finishTenantTransaction(request: FastifyRequest, outcome: 
   }
 }
 
-export function registerAuthHook(app: FastifyInstance, db: Db, env: AppEnv, pool: DbPool) {
+type ResolveRequestActor = typeof resolveRequestActor;
+
+export function registerAuthHook(
+  app: FastifyInstance,
+  db: Db,
+  env: AppEnv,
+  pool: DbPool,
+  resolveActor: ResolveRequestActor = resolveRequestActor
+) {
   app.addHook("preHandler", async (request, reply) => {
     const url = request.url.split("?")[0] ?? request.url;
     if (
@@ -51,7 +59,7 @@ export function registerAuthHook(app: FastifyInstance, db: Db, env: AppEnv, pool
       return;
     }
 
-    const actor = await resolveRequestActor(db, request, env);
+    const actor = await resolveActor(db, request, env);
     if (!actor) {
       await reply.code(401).send({ error: { code: "unauthorized", message: "Authentication required" } });
       return;
@@ -75,7 +83,9 @@ export function registerAuthHook(app: FastifyInstance, db: Db, env: AppEnv, pool
       request.tenantConnection = transaction;
       if (request.raw.destroyed) {
         await finishTenantTransaction(request, "rollback");
-        return;
+        return reply.code(499).send({
+          error: { code: "client_closed_request", message: "Client closed request" }
+        });
       }
       transaction.enter();
       request.tenantDb = transaction.db;
