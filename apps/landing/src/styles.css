@@ -144,6 +144,11 @@ a:focus-visible, button:focus-visible { outline: 3px solid var(--ink); outline-o
 .footer { border-top: 1px solid var(--gray-3); background: var(--surface-alt); }
 .footer-inner { display: flex; align-items: center; justify-content: space-between; padding: 20px 0; font-size: 14px; color: var(--ink-muted); }
 .footer .brand-logo { width: 44px; height: 44px; }
+.find-loop-on-inner { padding: 16px 0 20px; }
+.find-loop-on-title { margin: 0 0 10px; font-family: var(--font-head); font-size: 14px; font-weight: 600; color: var(--ink-soft); }
+.find-loop-on-links { display: flex; flex-wrap: wrap; gap: 10px 18px; font-size: 13px; line-height: 1.4; }
+.find-loop-on-links a { color: var(--ink-muted); text-decoration: none; }
+.find-loop-on-links a:hover { color: var(--ink); text-decoration: underline; text-decoration-color: var(--accent); text-decoration-thickness: 2px; text-underline-offset: 4px; }
 
 @media (max-width: 960px) {
   .hero { grid-template-columns: 1fr; gap: 40px; padding: 48px 0 64px; }

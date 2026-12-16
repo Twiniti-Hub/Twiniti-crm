@@ -98,7 +98,9 @@ test("sitemap.xml lists the canonical Loop landing URL", () => {
   assert.doesNotMatch(sitemap, /<loc>https?:\/\/localhost/);
 });
 
-const directoryBacklinks: ReadonlyArray<{ href: string; text: string; rel?: string }> = [
+const findLoopOnTitle = "Find Loop on";
+
+const findLoopDirectoryLinks: ReadonlyArray<{ href: string; text: string; rel?: string }> = [
   { href: "https://twelve.tools", text: "Twelve Tools" },
   { href: "https://www.showmysites.com", text: "ShowMySites" },
   { href: "https://dailypings.com/p/twiniti-loop", text: "Featured on DailyPings" },
@@ -121,7 +123,11 @@ const directoryBacklinks: ReadonlyArray<{ href: string; text: string; rel?: stri
     text: "Featured on Yo.directory",
     rel: "dofollow noopener"
   },
-  { href: "https://shiporsleep.com/", text: "Listed on ShipOrSleep", rel: "noopener" },
+  {
+    href: "https://shiporsleep.com/launches/twiniti-loop",
+    text: "Listed on ShipOrSleep",
+    rel: "noopener"
+  },
   {
     href: "https://findtoolfor.com/projects/twiniti-loop?utm_source=badge",
     text: "Featured on Find Tool For",
@@ -129,21 +135,35 @@ const directoryBacklinks: ReadonlyArray<{ href: string; text: string; rel?: stri
   }
 ];
 
-function extractBacklinksFooterMarkup(html: string): string {
-  const match = html.match(/<footer[^>]*aria-label="Backlinks"[^>]*>[\s\S]*?<\/footer>/i);
-  assert.ok(match, "index HTML must include a Backlinks footer after #root");
+const hiddenLinkPatterns = [
+  /display\s*:\s*none/i,
+  /visibility\s*:\s*hidden/i,
+  /opacity\s*:\s*0\b/i,
+  /font-size\s*:\s*0\b/i,
+  /\bsr-only\b/i,
+  /clip-path\s*:\s*[^;]*inset\s*\(\s*100%/i,
+  /position\s*:\s*absolute[^;]*left\s*:\s*-9999/i
+] as const;
+
+function extractFindLoopOnFooterMarkup(html: string): string {
+  const match = html.match(/<footer[^>]*find-loop-on[^>]*>[\s\S]*?<\/footer>/i);
+  assert.ok(match, "index HTML must include the Find Loop on footer after #root");
   return match[0];
 }
 
-function assertBacklinksFooter(html: string, label: string): void {
-  const block = extractBacklinksFooterMarkup(html);
-  assert.doesNotMatch(block, /display\s*:\s*none/i, `${label}: backlinks must not use display:none`);
-  assert.doesNotMatch(block, /visibility\s*:\s*hidden/i, `${label}: backlinks must not use visibility:hidden`);
-  assert.doesNotMatch(block, /\shidden(?:\s|>|=)/i, `${label}: backlinks must not use the hidden attribute`);
-  assert.doesNotMatch(block, /\bnofollow\b/i, `${label}: backlinks must not include nofollow`);
-  assert.doesNotMatch(block, /\bugc\b/i, `${label}: backlinks must not include ugc`);
+function assertFindLoopOnFooter(html: string, label: string): void {
+  const block = extractFindLoopOnFooterMarkup(html);
+  assert.match(block, new RegExp(`<h2[^>]*>\\s*${findLoopOnTitle}\\s*</h2>`, "i"), `${label}: missing heading`);
 
-  for (const link of directoryBacklinks) {
+  for (const pattern of hiddenLinkPatterns) {
+    assert.doesNotMatch(block, pattern, `${label}: directory footer must stay visible`);
+  }
+  assert.doesNotMatch(block, /\shidden(?:\s|>|=)/i, `${label}: must not use the hidden attribute`);
+  assert.doesNotMatch(block, /\bnofollow\b/i, `${label}: must not include nofollow`);
+  assert.doesNotMatch(block, /\bugc\b/i, `${label}: must not include ugc`);
+  assert.doesNotMatch(block, /\bsponsored\b/i, `${label}: must not include sponsored`);
+
+  for (const link of findLoopDirectoryLinks) {
     const hrefPattern = link.href.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
     if (link.rel) {
       assert.match(
@@ -160,8 +180,27 @@ function assertBacklinksFooter(html: string, label: string): void {
       assert.doesNotMatch(anchor[0], /\brel=/i, `${label}: ${link.href} must not have a rel attribute`);
       assert.match(anchor[0], new RegExp(`>${link.text}</a>`), `${label}: expected anchor text for ${link.href}`);
     }
+
+    const anchorTag = block.match(new RegExp(`<a\\s+[^>]*href="${hrefPattern}"[^>]*>`, "i"));
+    assert.ok(anchorTag, `${label}: missing anchor tag for ${link.href}`);
+    const tag = anchorTag[0];
+    assert.doesNotMatch(
+      tag,
+      /style\s*=\s*["'][^"']*color\s*:\s*(?:#f9f9f9|var\(--surface-alt\))/i,
+      `${label}: ${link.href} must not hide link text with background-matching color`
+    );
   }
 }
+
+test("Find Loop on footer styles use readable link color", () => {
+  const styles = fs.readFileSync(path.join(landingRoot, "src", "styles.css"), "utf8");
+  assert.match(styles, /\.find-loop-on-links a\s*\{[^}]*color:\s*var\(--ink-muted\)/);
+  assert.doesNotMatch(
+    styles,
+    /\.find-loop-on-links a\s*\{[^}]*color:\s*var\(--surface-alt\)/,
+    "directory links must not match the section background"
+  );
+});
 
 test("landing HTML advertises the sitemap and canonical production URL", () => {
   const html = fs.readFileSync(path.join(landingRoot, "index.html"), "utf8");
@@ -169,14 +208,14 @@ test("landing HTML advertises the sitemap and canonical production URL", () => {
   assert.match(html, /rel="sitemap"[^>]*href="\/sitemap\.xml"/);
 });
 
-test("landing HTML embeds crawlable directory backlinks in static markup", () => {
+test("landing HTML includes visible Find Loop on directory footer", () => {
   const sourceHtml = fs.readFileSync(path.join(landingRoot, "index.html"), "utf8");
-  assertBacklinksFooter(sourceHtml, "source index.html");
+  assertFindLoopOnFooter(sourceHtml, "source index.html");
 
   const builtPath = path.join(landingRoot, "dist", "index.html");
   if (fs.existsSync(builtPath)) {
     const builtHtml = fs.readFileSync(builtPath, "utf8");
-    assertBacklinksFooter(builtHtml, "dist/index.html");
+    assertFindLoopOnFooter(builtHtml, "dist/index.html");
   }
 });
 
