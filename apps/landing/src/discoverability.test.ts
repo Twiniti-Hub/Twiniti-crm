@@ -98,10 +98,86 @@ test("sitemap.xml lists the canonical Loop landing URL", () => {
   assert.doesNotMatch(sitemap, /<loc>https?:\/\/localhost/);
 });
 
+const directoryBacklinks = [
+  { href: "https://twelve.tools", text: "Twelve Tools" },
+  { href: "https://www.showmysites.com", text: "ShowMySites" },
+  { href: "https://dailypings.com/p/twiniti-loop", text: "Featured on DailyPings" },
+  { href: "https://firstlook.tools", text: "Featured on First Look" },
+  {
+    href: "https://saaslineup.com/product/twiniti-loop?ref=badge",
+    text: "Featured on SaaSLineup",
+    rel: "dofollow"
+  },
+  { href: "https://saascubes.com", text: "Listed on SaaS Cubes" },
+  { href: "https://www.realrank.lol/listed/loop.twiniti.ai", text: "Listed on RealRank" },
+  { href: "https://launchtory.com/projects/loop-twiniti-ai", text: "Twiniti Loop on Launchtory" },
+  {
+    href: "https://launched.tools/tools/twiniti-loop",
+    text: "Featured on launched.tools",
+    rel: "noopener"
+  },
+  {
+    href: "https://yo.directory",
+    text: "Featured on Yo.directory",
+    rel: "dofollow noopener"
+  },
+  { href: "https://shiporsleep.com/", text: "Listed on ShipOrSleep", rel: "noopener" },
+  {
+    href: "https://findtoolfor.com/projects/twiniti-loop?utm_source=badge",
+    text: "Featured on Find Tool For",
+    rel: "noopener noreferrer"
+  }
+] as const;
+
+function extractBacklinksFooterMarkup(html: string): string {
+  const match = html.match(/<footer[^>]*aria-label="Backlinks"[^>]*>[\s\S]*?<\/footer>/i);
+  assert.ok(match, "index HTML must include a Backlinks footer after #root");
+  return match[0];
+}
+
+function assertBacklinksFooter(html: string, label: string): void {
+  const block = extractBacklinksFooterMarkup(html);
+  assert.doesNotMatch(block, /display\s*:\s*none/i, `${label}: backlinks must not use display:none`);
+  assert.doesNotMatch(block, /visibility\s*:\s*hidden/i, `${label}: backlinks must not use visibility:hidden`);
+  assert.doesNotMatch(block, /\shidden(?:\s|>|=)/i, `${label}: backlinks must not use the hidden attribute`);
+  assert.doesNotMatch(block, /\bnofollow\b/i, `${label}: backlinks must not include nofollow`);
+  assert.doesNotMatch(block, /\bugc\b/i, `${label}: backlinks must not include ugc`);
+
+  for (const link of directoryBacklinks) {
+    const hrefPattern = link.href.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    if (link.rel) {
+      assert.match(
+        block,
+        new RegExp(
+          `<a\\s+[^>]*href="${hrefPattern}"[^>]*rel="${link.rel}"[^>]*>${link.text}</a>`,
+          "i"
+        ),
+        `${label}: expected link ${link.href} with rel="${link.rel}"`
+      );
+    } else {
+      const anchor = block.match(new RegExp(`<a\\s+[^>]*href="${hrefPattern}"[^>]*>[^<]+</a>`, "i"));
+      assert.ok(anchor, `${label}: expected link ${link.href}`);
+      assert.doesNotMatch(anchor[0], /\brel=/i, `${label}: ${link.href} must not have a rel attribute`);
+      assert.match(anchor[0], new RegExp(`>${link.text}</a>`), `${label}: expected anchor text for ${link.href}`);
+    }
+  }
+}
+
 test("landing HTML advertises the sitemap and canonical production URL", () => {
   const html = fs.readFileSync(path.join(landingRoot, "index.html"), "utf8");
   assert.match(html, /rel="canonical"\s+href="https:\/\/loop\.twiniti\.ai\/"/);
   assert.match(html, /rel="sitemap"[^>]*href="\/sitemap\.xml"/);
+});
+
+test("landing HTML embeds crawlable directory backlinks in static markup", () => {
+  const sourceHtml = fs.readFileSync(path.join(landingRoot, "index.html"), "utf8");
+  assertBacklinksFooter(sourceHtml, "source index.html");
+
+  const builtPath = path.join(landingRoot, "dist", "index.html");
+  if (fs.existsSync(builtPath)) {
+    const builtHtml = fs.readFileSync(builtPath, "utf8");
+    assertBacklinksFooter(builtHtml, "dist/index.html");
+  }
 });
 
 test("landing bundle source embeds the Loop intro YouTube video for SEO", () => {
