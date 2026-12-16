@@ -98,7 +98,7 @@ test("sitemap.xml lists the canonical Loop landing URL", () => {
   assert.doesNotMatch(sitemap, /<loc>https?:\/\/localhost/);
 });
 
-const directoryBacklinks = [
+const directoryBacklinks: ReadonlyArray<{ href: string; text: string; rel?: string }> = [
   { href: "https://twelve.tools", text: "Twelve Tools" },
   { href: "https://www.showmysites.com", text: "ShowMySites" },
   { href: "https://dailypings.com/p/twiniti-loop", text: "Featured on DailyPings" },
@@ -127,7 +127,7 @@ const directoryBacklinks = [
     text: "Featured on Find Tool For",
     rel: "noopener noreferrer"
   }
-] as const;
+];
 
 function extractBacklinksFooterMarkup(html: string): string {
   const match = html.match(/<footer[^>]*aria-label="Backlinks"[^>]*>[\s\S]*?<\/footer>/i);
