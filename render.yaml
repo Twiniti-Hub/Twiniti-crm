@@ -14,6 +14,8 @@ services:
       - fromGroup: twiniti-crm-development-api-databases
       - key: NODE_ENV
         value: production
+      - key: NODE_VERSION
+        value: "26.15.1"
       - key: DEPLOYMENT_ENV
         value: development
       - key: REGION_CODE
@@ -94,6 +96,8 @@ services:
       - fromGroup: twiniti-crm-development-api-databases
       - key: NODE_ENV
         value: production
+      - key: NODE_VERSION
+        value: "26.15.1"
       - key: DEPLOYMENT_ENV
         value: development
       - key: REGION_CODE
@@ -174,6 +178,8 @@ services:
       - fromGroup: twiniti-crm-development-api-databases
       - key: NODE_ENV
         value: production
+      - key: NODE_VERSION
+        value: "26.15.1"
       - key: DEPLOYMENT_ENV
         value: development
       - key: REGION_CODE
@@ -280,6 +286,8 @@ services:
     envVars:
       - key: NODE_ENV
         value: production
+      - key: NODE_VERSION
+        value: "26.15.1"
       - key: DEPLOYMENT_ENV
         value: development
       - key: ENABLED_BACKENDS
@@ -324,6 +332,8 @@ services:
     envVars:
       - key: NODE_ENV
         value: production
+      - key: NODE_VERSION
+        value: "26.15.1"
       - key: DEPLOYMENT_ENV
         value: development
       - key: STRIPE_SECRET_KEY
@@ -353,6 +363,8 @@ services:
       - fromGroup: twiniti-crm-development-worker-databases
       - key: NODE_ENV
         value: production
+      - key: NODE_VERSION
+        value: "26.15.1"
       - key: DEPLOYMENT_ENV
         value: development
       - key: APP_ENV
