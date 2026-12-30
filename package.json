@@ -28,6 +28,7 @@
   "pnpm": {
     "overrides": {
       "@esbuild-kit/core-utils>esbuild": "0.25.12",
+      "cross-spawn": "7.1.2",
       "proxy-addr": "2.0.8",
       "drizzle-orm": "0.45.2"
     }
